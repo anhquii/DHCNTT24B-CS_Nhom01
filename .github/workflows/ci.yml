@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # TẠM THỜI: chưa có mã nguồn. Khi có solution, thay bằng build + test (docs/04 mục 8)
+      - name: Placeholder
+        run: echo "Chưa có mã nguồn, CI sẽ build và test khi có solution"
