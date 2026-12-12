@@ -1,0 +1,73 @@
+/*
+ * Nguồn duy nhất của màu, chữ, khoảng cách, chuyển động (docs 05 mục 2, 3).
+ * Mọi CSS khác chỉ dùng var(--...). Sửa giá trị ở đây, không viết cố định ở nơi khác.
+ */
+:root {
+  /* Màu chung */
+  --color-primary: #15803d;
+  --color-primary-hover: #166534;
+  --color-primary-soft: #dcfce7;
+  --color-on-primary: #ffffff;
+  --color-text: #111827;
+  --color-text-muted: #4b5563;
+  --color-border: #d1d5db;
+  --color-border-strong: #6b7280;
+  --color-bg: #f9fafb;
+  --color-surface: #ffffff;
+  --color-danger: #b91c1c;
+  --color-focus: #1d4ed8;
+  --color-warning-bg: #fef3c7;
+  --color-warning-text: #92400e;
+  --color-warning-border: #b45309;
+  --color-disabled-bg: #f3f4f6;
+  --color-disabled-text: #6b7280;
+
+  /* Ô giờ: luôn đi kèm nhãn chữ, không chỉ dùng màu */
+  --slot-past-bg: #e5e7eb;
+  --slot-past-text: #4b5563;
+  --slot-past-border: #6b7280;
+  --slot-free-bg: #ffffff;
+  --slot-free-text: #111827;
+  --slot-free-border: #6b7280;
+  --slot-selected-bg: #fef08a;
+  --slot-selected-text: #713f12;
+  --slot-selected-border: #a16207;
+  --slot-booked-bg: #fee2e2;
+  --slot-booked-text: #991b1b;
+  --slot-booked-border: #b91c1c;
+
+  /* Chữ */
+  --font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-lg: 18px;
+  --font-size-xl: 22px;
+  --font-size-2xl: 28px;
+  --line-height-base: 1.5;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Khoảng cách, bo góc, bóng */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-md: 8px;
+  --shadow-card: 0 1px 3px rgb(17 24 39 / 0.1);
+  --focus-ring: 2px solid var(--color-focus);
+
+  /* Chuyển động */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}
