@@ -1,0 +1,48 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SportHub.Application.Abstractions;
+using SportHub.Infrastructure.Identity;
+using SportHub.Infrastructure.Persistence;
+using SportHub.Infrastructure.Services;
+
+namespace SportHub.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
+    {
+        var connectionString = config.GetConnectionString("SportHub")
+            ?? throw new InvalidOperationException(
+                "Thiếu ConnectionStrings:SportHub. Đặt bằng user-secrets hoặc biến môi trường ConnectionStrings__SportHub.");
+
+        services.AddDbContext<SportHubDbContext>(o => o
+            .UseNpgsql(connectionString)
+            .UseSnakeCaseNamingConvention());
+
+        // ASP.NET Core Identity chỉ đăng ký ở đây (D-04). Hasher mặc định là PBKDF2.
+        services.AddIdentityCore<AppUser>(o =>
+            {
+                // BR-013: từ 8 ký tự, có chữ số; "có chữ cái" và tối đa 64 kiểm ở DTO
+                o.Password.RequiredLength = 8;
+                o.Password.RequireDigit = true;
+                o.Password.RequireLowercase = false;
+                o.Password.RequireUppercase = false;
+                o.Password.RequireNonAlphanumeric = false;
+                o.User.RequireUniqueEmail = true;
+                // BR-013: sai 05 lần liên tiếp thì khóa 05 phút
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+                o.Lockout.AllowedForNewUsers = true;
+            })
+            .AddRoles<AppRole>()
+            .AddEntityFrameworkStores<SportHubDbContext>();
+
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<DatabaseInitializer>();
+        services.AddSingleton<IClock, SystemClock>();
+        // TODO(UC-01/02, B): đăng ký IAccountService, ITokenService, IRefreshTokenRepository
+        // TODO(UC-04/11, A): đăng ký IQrSigner
+        return services;
+    }
+}
