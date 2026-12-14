@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage'
 import { AppLayout } from './AppLayout'
 import { PlaceholderPage } from './PlaceholderPage'
 import { routes } from './routes'
@@ -16,7 +17,7 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to={routes.courtSchedule} replace /> },
       { path: routes.courtSchedule, element: <PlaceholderPage title="Lịch sân" /> },
       { path: routes.myBookings, element: <PlaceholderPage title="Lịch đặt của tôi" /> },
-      { path: routes.proPlan, element: <PlaceholderPage title="Mua Gói Pro" /> },
+      { path: routes.proPlan, element: <ProMembershipPage /> },
       { path: routes.ownerSchedule, element: <PlaceholderPage title="Điều phối sân" /> },
       { path: routes.ownerSettings, element: <PlaceholderPage title="Cấu hình" /> },
       { path: routes.ownerReports, element: <PlaceholderPage title="Thống kê" /> },
