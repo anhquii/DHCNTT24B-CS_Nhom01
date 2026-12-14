@@ -539,6 +539,11 @@
   padding-right: 12px;
 }
 
+.sh-input-shell input:focus,
+.sh-input-shell input:focus-visible {
+  outline: none;
+}
+
 .sh-input-shell input.no-icon {
   padding-left: 12px;
 }
