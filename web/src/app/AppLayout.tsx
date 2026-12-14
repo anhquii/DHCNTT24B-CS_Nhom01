@@ -1,16 +1,28 @@
-import { NavLink, Outlet } from 'react-router-dom'
-import { navByRole, type Role } from './routes'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../features/uc-01-02-dang-nhap/authContext'
+import { navByRole, routes, type Role } from './routes'
 import styles from './AppLayout.module.css'
-
-// TODO(UC-01/02): lấy vai trò từ phiên đăng nhập thay vì cố định
-const currentRole: Role = 'CUSTOMER'
 
 /** Khung chung: thanh điều hướng theo vai trò và vùng nội dung. */
 export function AppLayout() {
+  const { user, signOut } = useAuth()
+  const navigate = useNavigate()
+  const currentRole: Role = user?.role ?? 'CUSTOMER'
+
+  const handleSignOut = async () => {
+    await signOut()
+    void navigate(routes.courtSchedule)
+  }
+
   return (
     <>
       <header className={styles.header}>
-        <span className={styles.brand}>SportHub</span>
+        <Link
+          to={currentRole === 'OWNER' ? routes.ownerSchedule : routes.courtSchedule}
+          className={styles.brand}
+        >
+          SportHub
+        </Link>
         <nav className={styles.nav} aria-label="Điều hướng chính">
           {navByRole[currentRole].map((item) => (
             <NavLink
@@ -22,6 +34,29 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        <div className={styles.actions}>
+          {user ? (
+            <>
+              <span className={styles.userName}>{user.fullName}</span>
+              <button
+                type="button"
+                className={styles.logoutBtn}
+                onClick={() => void handleSignOut()}
+              >
+                Đăng xuất
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to={routes.login} className={styles.link}>
+                Đăng nhập
+              </Link>
+              <Link to={routes.register} className={styles.primaryLink}>
+                Đăng ký
+              </Link>
+            </>
+          )}
+        </div>
       </header>
       <main className={styles.main}>
         <Outlet />

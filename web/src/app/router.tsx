@@ -1,25 +1,61 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage'
+import { RequireAuth, RequireOwner } from '../features/uc-01-02-dang-nhap/RequireAuth'
 import { AppLayout } from './AppLayout'
 import { PlaceholderPage } from './PlaceholderPage'
 import { routes } from './routes'
 
 /**
  * Bảng route. Mỗi người thay PlaceholderPage bằng màn trong web/src/features/<uc>/ của mình.
- * TODO(UC-01/02): chặn route cần quyền, chuyển sang Đăng nhập rồi quay lại.
  */
 export const router = createBrowserRouter([
-  { path: routes.login, element: <PlaceholderPage title="Đăng nhập" /> },
-  { path: routes.register, element: <PlaceholderPage title="Đăng ký" /> },
+  { path: routes.login, element: <AuthPage mode="login" /> },
+  { path: routes.register, element: <AuthPage mode="register" /> },
   {
     element: <AppLayout />,
     children: [
       { index: true, element: <Navigate to={routes.courtSchedule} replace /> },
       { path: routes.courtSchedule, element: <PlaceholderPage title="Lịch sân" /> },
-      { path: routes.myBookings, element: <PlaceholderPage title="Lịch đặt của tôi" /> },
-      { path: routes.proPlan, element: <PlaceholderPage title="Mua Gói Pro" /> },
-      { path: routes.ownerSchedule, element: <PlaceholderPage title="Điều phối sân" /> },
-      { path: routes.ownerSettings, element: <PlaceholderPage title="Cấu hình" /> },
-      { path: routes.ownerReports, element: <PlaceholderPage title="Thống kê" /> },
+      {
+        path: routes.myBookings,
+        element: (
+          <RequireAuth>
+            <PlaceholderPage title="Lịch đặt của tôi" />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: routes.proPlan,
+        element: (
+          <RequireAuth>
+            <PlaceholderPage title="Mua Gói Pro" />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: routes.ownerSchedule,
+        element: (
+          <RequireOwner>
+            <PlaceholderPage title="Điều phối sân" />
+          </RequireOwner>
+        ),
+      },
+      {
+        path: routes.ownerSettings,
+        element: (
+          <RequireOwner>
+            <PlaceholderPage title="Cấu hình" />
+          </RequireOwner>
+        ),
+      },
+      {
+        path: routes.ownerReports,
+        element: (
+          <RequireOwner>
+            <PlaceholderPage title="Thống kê" />
+          </RequireOwner>
+        ),
+      },
     ],
   },
 ])
