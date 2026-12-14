@@ -1,0 +1,238 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.courtTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.courtTab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
+}
+
+.courtTab:hover {
+  border-color: var(--color-primary);
+}
+
+.courtTab:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.courtTabActive {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.courtBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.courtNumber {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-lg);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.availPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-strong);
+  display: inline-block;
+}
+
+.swatchFree {
+  background: var(--slot-free-bg);
+  border-color: var(--slot-free-border);
+}
+
+.swatchSelected {
+  background: var(--slot-selected-bg);
+  border-color: var(--slot-selected-border);
+}
+
+.swatchBooked {
+  background: var(--slot-booked-bg);
+  border-color: var(--slot-booked-border);
+}
+
+.swatchPast {
+  background: var(--slot-past-bg);
+  border-color: var(--slot-past-border);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: var(--space-3);
+}
+
+.slotCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--slot-free-border);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--motion-fast), border-color var(--motion-fast), background var(--motion-fast);
+}
+
+.slotCard:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.slotFree {
+  background: var(--slot-free-bg);
+  color: var(--slot-free-text);
+  border-color: var(--slot-free-border);
+}
+
+.slotFree:hover {
+  border-color: var(--color-primary);
+}
+
+.slotSelected {
+  background: var(--slot-selected-bg);
+  color: var(--slot-selected-text);
+  border-color: var(--slot-selected-border);
+}
+
+.slotBooked {
+  background: var(--slot-booked-bg);
+  color: var(--slot-booked-text);
+  border-color: var(--slot-booked-border);
+  cursor: not-allowed;
+}
+
+.slotBookedClickable {
+  cursor: pointer;
+}
+
+.slotPast {
+  background: var(--slot-past-bg);
+  color: var(--slot-past-text);
+  border-color: var(--slot-past-border);
+  cursor: not-allowed;
+}
+
+.slotTime {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+}
+
+.slotBottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.slotStatus {
+  font-weight: var(--font-weight-medium);
+}
+
+.slotPrice {
+  font-weight: var(--font-weight-semibold);
+}
