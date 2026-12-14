@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage'
 import { AppLayout } from './AppLayout'
 import { PlaceholderPage } from './PlaceholderPage'
 import { routes } from './routes'
@@ -18,7 +19,7 @@ export const router = createBrowserRouter([
       { path: routes.myBookings, element: <PlaceholderPage title="Lịch đặt của tôi" /> },
       { path: routes.proPlan, element: <PlaceholderPage title="Mua Gói Pro" /> },
       { path: routes.ownerSchedule, element: <PlaceholderPage title="Điều phối sân" /> },
-      { path: routes.ownerSettings, element: <PlaceholderPage title="Cấu hình" /> },
+      { path: routes.ownerSettings, element: <OwnerConfigPage /> },
       { path: routes.ownerReports, element: <PlaceholderPage title="Thống kê" /> },
     ],
   },
