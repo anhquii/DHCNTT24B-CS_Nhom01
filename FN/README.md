@@ -1,22 +1,23 @@
 # Thời Gian Cầu Lông – Frontend Web (Standalone)
 
-Mã nguồn giao diện Web Khách hàng (React 18 + TypeScript + Vite) đã được tách độc lập tại `d:\FN`.
+Mã nguồn giao diện Web Khách hàng (React 18 + TypeScript + Vite).
 
 ## Lệnh chạy nhanh
 
+Chạy các lệnh sau từ thư mục `FN`:
+
 ```powershell
-cd d:\FN
 npm install
 npm run dev
 ```
 
 - Truy cập Web: `http://localhost:5173`
-- Mặc định Vite tự động proxy `/api` sang Backend tại `http://localhost:5080` (cấu hình trong `vite.config.ts`, hoặc ghi đè qua biến `VITE_API_URL` trong file `.env`).
+- Mặc định ở chế độ phát triển, giao diện dùng dữ liệu mock cục bộ và không cần chạy Backend.
+- Khi cần tích hợp Backend, đặt `VITE_STANDALONE=false` trong file `.env.local`; Vite sẽ proxy `/api` tới `http://localhost:5080` (có thể đổi bằng `VITE_API_URL`).
 
 ## Kiểm thử & Build Production
 
 ```powershell
-cd d:\FN
 npm test
 npm run build
 ```

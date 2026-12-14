@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { bookingApi } from '../api/services';
+import { scheduleApi } from '../api/services';
+import type { CourtScheduleDto, PriceRuleDto } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { Modal } from '../components/Feedback';
 import {
+  IconArrowRight,
   IconChevronRight,
-  IconCourtGrid,
-  IconHeadset,
+  IconMapPin,
   IconMegaphone,
-  IconMemberCard,
-  IconOrderTicket,
+  IconRacket,
+  IconSearch,
+  IconTrophy,
 } from '../components/Icons';
-import { Button } from '../components/ui';
+import { Button, useLiveToday } from '../components/ui';
+import { addDays, formatMoney } from '../utils/format';
 
 type CategoryKey = 'all' | 'technique' | 'event' | 'gear' | 'tournament';
 
@@ -43,24 +46,6 @@ const makeFallbackSvg = (bg1: string, bg2: string, emoji: string) =>
     </svg>`
   )}`;
 
-const HERO_FALLBACK = `data:image/svg+xml;utf8,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
-    <defs>
-      <radialGradient id="rg" cx="65%" cy="35%" r="65%">
-        <stop offset="0%" stop-color="#1d3b34"/>
-        <stop offset="55%" stop-color="#0d1b28"/>
-        <stop offset="100%" stop-color="#070d14"/>
-      </radialGradient>
-    </defs>
-    <rect width="900" height="520" fill="url(#rg)"/>
-    <g stroke="rgba(25,216,127,0.22)" stroke-width="2" fill="none">
-      <rect x="440" y="70" width="360" height="380" rx="12"/>
-      <line x1="620" y1="70" x2="620" y2="450"/>
-      <line x1="440" y1="260" x2="800" y2="260"/>
-    </g>
-  </svg>`
-)}`;
-
 const CATEGORIES: { key: CategoryKey; label: string }[] = [
   { key: 'all', label: 'Tất cả' },
   { key: 'technique', label: 'Kỹ thuật cầu lông' },
@@ -81,10 +66,10 @@ const ARTICLES: Article[] = [
     content: [
       'Trong các dịp nghỉ lễ và cuối tuần, khung giờ vàng 17:00 – 21:00 tại 6 sân tiêu chuẩn thường kín chỗ sớm hơn thường lệ từ 3–5 ngày.',
       'Khuyến nghị người chơi chủ động tra cứu lịch sân trực tuyến và đặt giữ khung giờ phù hợp. Nếu kế hoạch thay đổi, bạn có thể hủy trực tiếp trên mục "Đơn của tôi": hủy trước giờ chơi từ 8 tiếng trở lên được hoàn 100% chi phí.',
-      'Đừng quên đến sân trước 15–30 phút và xuất trình mã QR hoặc mã Check-in 6 chữ số tại quầy lễ tân để nhận sân nhanh chóng.',
+      'Đừng quên đến sân trong cửa sổ nhận sân (±15 phút quanh giờ bắt đầu) và xuất trình mã QR hoặc mã Check-in 6 chữ số tại quầy lễ tân để nhận sân nhanh chóng.',
     ],
     image:
-      'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=480&q=80',
+      'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=900&q=82',
     fallbackSvg: makeFallbackSvg('#e6f8f0', '#9ee6c5', '🏸'),
     readTime: '2 phút đọc',
   },
@@ -119,7 +104,7 @@ const ARTICLES: Article[] = [
       'Mức 11kg – 12kg phù hợp với người chơi đã có kỹ thuật phát lực chuẩn, thích cảm giác mặt vợt đanh, kiểm soát cầu trên lưới chính xác.',
     ],
     image:
-      'https://images.unsplash.com/photo-1613918431703-aa50889e3be9?auto=format&fit=crop&w=480&q=80',
+      'https://images.unsplash.com/photo-1613918431703-aa50889e3be9?auto=format&fit=crop&w=900&q=82',
     fallbackSvg: makeFallbackSvg('#2d2418', '#d97706', '🎯'),
     readTime: '3 phút đọc',
   },
@@ -132,12 +117,12 @@ const ARTICLES: Article[] = [
     excerpt:
       'Tổng giải thưởng hơn 50 triệu đồng cùng nhiều phần quà hiện vật hấp dẫn dành cho nội dung đôi nam và đôi nam nữ phong trào.',
     content: [
-      'Giải Cầu Lông Tứ Hùng Cúp Tinh Hoa chính thức mở cổng đăng ký dành cho các câu lạc bộ và người chơi phong trào trên toàn hệ thống sân Thời Gian Cầu Lông.',
+      'Giải Cầu Lông Tứ Hùng Cúp Tinh Hoa chính thức mở cổng đăng ký dành cho các câu lạc bộ và người chơi phong trào trên toàn hệ thống sân SportHub.',
       'Các vận động viên thi đấu trên cụm 6 sân thảm BWF tiêu chuẩn với hệ thống đèn LED chống chói mới nâng cấp và tổ trọng tài chuyên môn.',
       'Hội viên hạng PRO được ưu tiên giữ suất đăng ký sớm và tặng kèm bộ quấn cán + ống cầu tập luyện trước ngày khởi tranh.',
     ],
     image:
-      'https://images.unsplash.com/photo-1521537634581-0dced2fee2ef?auto=format&fit=crop&w=480&q=80',
+      'https://images.unsplash.com/photo-1521537634581-0dced2fee2ef?auto=format&fit=crop&w=900&q=82',
     fallbackSvg: makeFallbackSvg('#4c111b', '#f97316', '🏆'),
     readTime: '2 phút đọc',
   },
@@ -154,7 +139,7 @@ const ARTICLES: Article[] = [
       'Sau đó thực hiện 3–5 phút đánh cầu nhẹ nửa sân để cơ thể làm quen cảm giác không gian và ánh sáng sân.',
     ],
     image:
-      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=480&q=80',
+      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=900&q=82',
     fallbackSvg: makeFallbackSvg('#102a43', '#2563eb', '🔥'),
     readTime: '2 phút đọc',
   },
@@ -163,48 +148,113 @@ const ARTICLES: Article[] = [
     category: 'event',
     categoryLabel: 'Sự kiện sân bãi',
     tagTone: 'green',
-    title: 'Đặc quyền Thẻ Hội Viên Pro: Giảm ngay 20% mọi khung giờ',
+    title: 'Đặc quyền Gói Pro: Chỉ 50.000đ/giờ thường & 80.000đ/giờ cao điểm',
     excerpt:
       'Tự do chọn khung giờ linh hoạt không bị giới hạn quy tắc cách 1 giờ trống, tiết kiệm chi phí ngay từ buổi chơi thứ 3.',
     content: [
-      'Khi nâng cấp Thẻ Hội Viên Pro, hệ thống tự động áp dụng mức giảm 20% trực tiếp trên cả khung giờ thường lẫn khung giờ cao điểm.',
-      'Đặc biệt, hội viên Pro được mở khóa quyền đặt khung giờ linh hoạt trên cùng một sân mà không bị ràng buộc quy tắc xen kẽ 1 giờ của hạng Thường.',
+      'Khi nâng cấp Gói Pro (199.000đ / 30 ngày), hệ thống tự động áp dụng mức giá ưu đãi 50.000đ/giờ thường và 80.000đ/giờ cao điểm (17:00 – 21:00).',
+      'Đặc biệt, hội viên Pro được mở khóa quyền đặt khung giờ linh hoạt trên cùng một sân mà không bị ràng buộc quy tắc xen kẽ 1 giờ của Gói Thường.',
     ],
     image:
-      'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=480&q=80',
+      'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=900&q=82',
     fallbackSvg: makeFallbackSvg('#064e3b', '#10b981', '💳'),
     readTime: '2 phút đọc',
   },
 ];
 
+type CourtBadgeStatus = 'free' | 'busy' | 'booked';
+
+const DEFAULT_COURT_CARDS: {
+  id: number;
+  title: string;
+  queryName: string;
+  image: string;
+  fallbackStatus: CourtBadgeStatus;
+}[] = [
+  { id: 1, title: 'Sân 1 - Yonex 4.5mm', queryName: 'Sân 1', image: '/images/court-cluster.jpg', fallbackStatus: 'free' },
+  { id: 2, title: 'Sân 2', queryName: 'Sân 2', image: '/images/hero-court-banner.jpg', fallbackStatus: 'busy' },
+  { id: 3, title: 'Sân 3', queryName: 'Sân 3', image: '/images/court-cluster.jpg', fallbackStatus: 'free' },
+  { id: 4, title: 'Sân 4', queryName: 'Sân 4', image: '/images/hero-court-banner.jpg', fallbackStatus: 'free' },
+  { id: 5, title: 'Sân 5', queryName: 'Sân 5', image: '/images/court-cluster.jpg', fallbackStatus: 'free' },
+  { id: 6, title: 'Sân 6', queryName: 'Sân 6', image: '/images/hero-court-banner.jpg', fallbackStatus: 'booked' },
+];
+
+const COURT_BADGE_META: Record<CourtBadgeStatus, { label: string; className: string }> = {
+  free: { label: 'Đang trống', className: 'is-free' },
+  busy: { label: 'Đang có khách', className: 'is-busy' },
+  booked: { label: 'Đã đặt trước', className: 'is-booked' },
+};
+
 export function HomePage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const today = useLiveToday();
 
   const [category, setCategory] = useState<CategoryKey>('all');
   const [expandedFeed, setExpandedFeed] = useState(false);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
-  const [upcomingCount, setUpcomingCount] = useState<number>(2);
+  const [courtChoice, setCourtChoice] = useState('all');
+  const [dateChoice, setDateChoice] = useState<'today_default' | 'today' | 'tomorrow'>('today_default');
+  const [periodChoice, setPeriodChoice] = useState('all');
+  const [todayCourts, setTodayCourts] = useState<CourtScheduleDto[]>([]);
+  const [priceRules, setPriceRules] = useState<PriceRuleDto[]>([]);
 
   useEffect(() => {
-    if (!user) {
-      setUpcomingCount(2);
-      return;
-    }
     let active = true;
-    bookingApi
-      .list('upcoming')
-      .then((list) => {
-        if (active) setUpcomingCount(list.length);
+    Promise.all([scheduleApi.schedule(today), scheduleApi.priceRules()])
+      .then(([sched, rules]) => {
+        if (!active) return;
+        setTodayCourts(sched.courts);
+        setPriceRules(rules);
       })
       .catch(() => {
-        if (active) setUpcomingCount(0);
+        // Giữ dữ liệu mặc định theo cấu hình chuẩn SRS nếu không tải được
       });
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [today]);
+
+  // Cơ cấu giá chuẩn theo tài liệu TỔNG (file 01 mục 4): Thường 80.000đ - 120.000đ; Pro 50.000đ - 80.000đ
+  const pricingRange = useMemo(() => {
+    const regularMin = priceRules.length > 0 ? Math.min(...priceRules.map((r) => r.regularPrice)) : 80_000;
+    const regularMax = priceRules.length > 0 ? Math.max(...priceRules.map((r) => r.regularPrice)) : 120_000;
+    const proMin = priceRules.length > 0 ? Math.min(...priceRules.map((r) => r.proPrice)) : 50_000;
+    const proMax = priceRules.length > 0 ? Math.max(...priceRules.map((r) => r.proPrice)) : 80_000;
+    return { regularMin, regularMax, proMin, proMax };
+  }, [priceRules]);
+
+  const courtShowcase = useMemo(() => {
+    return DEFAULT_COURT_CARDS.map((card) => {
+      const live = todayCourts.find((c) => c.courtId === card.id);
+      let status: CourtBadgeStatus = card.fallbackStatus;
+      if (live) {
+        const hasOngoingBooked = live.slots.some((s) => s.status === 'BOOKED' && s.isOngoing);
+        const hasBooked = live.slots.some((s) => s.status === 'BOOKED');
+        const hasAvailable = live.slots.some((s) => s.status === 'AVAILABLE');
+        if (hasOngoingBooked) status = 'busy';
+        else if (hasBooked && !hasAvailable) status = 'booked';
+        else if (hasBooked) status = 'booked';
+        else status = 'free';
+      }
+      return {
+        ...card,
+        title: card.id === 1 ? `${live?.courtName ?? 'Sân 1'} - Yonex 4.5mm` : live?.courtName ?? card.title,
+        queryName: live?.courtName ?? card.queryName,
+        status,
+      };
+    });
+  }, [todayCourts]);
+
+  const searchAvailability = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const params = new URLSearchParams();
+    if (courtChoice !== 'all') params.set('q', courtChoice);
+    params.set('date', dateChoice === 'tomorrow' ? addDays(today, 1) : today);
+    if (periodChoice !== 'all') params.set('period', periodChoice);
+    navigate(`/courts?${params.toString()}`);
+  };
 
   const filteredArticles = useMemo(() => {
     const base = category === 'all' ? ARTICLES : ARTICLES.filter((a) => a.category === category);
@@ -212,83 +262,119 @@ export function HomePage() {
   }, [category, expandedFeed]);
 
   return (
-    <div className="home-stack">
-      {/* Hero Banner */}
-      <section className="hero-banner" aria-label="Giới thiệu Thời Gian Cầu Lông">
-        <div className="hero-bg-media" aria-hidden>
-          <img
-            src="/images/hero-player.png"
-            alt=""
-            className="hero-player-img"
-            onError={(e) => {
-              e.currentTarget.src = HERO_FALLBACK;
-            }}
-          />
-        </div>
-        <div className="hero-overlay" aria-hidden />
-        <div className="hero-court-glow" aria-hidden />
-
-        <div className="hero-content">
-          <span className="hero-eyebrow">PLAY BADMINTON</span>
-          <h1 className="hero-title">
-            Giữ trọn đam mê,
-            <br />
-            ở lại trên sân
-          </h1>
-          <p className="hero-subtitle">Đặt sân dễ dàng · Vung vợt hết mình</p>
-          <Link to="/courts" className="hero-cta">
-            <span>Đặt sân ngay</span>
-            <IconChevronRight width={17} height={17} />
-          </Link>
-        </div>
-      </section>
-
-      {/* 4 Thẻ thao tác nhanh */}
-      <section className="quick-grid" aria-label="Lối tắt dịch vụ">
-        <Link to="/courts" className="quick-card">
-          <span className="quick-icon quick-icon-green">
-            <IconCourtGrid width={25} height={25} />
-          </span>
-          <span className="quick-label">Đặt sân</span>
-        </Link>
-
-        <Link to="/my-bookings" className="quick-card">
-          {upcomingCount > 0 && (
-            <span className="quick-badge" aria-label={`${upcomingCount} đơn sắp tới`}>
-              {upcomingCount}
+    <div className="home-stack home-page">
+      <section className="home-hero" aria-label="Giới thiệu SportHub">
+        <div className="container home-hero-inner">
+          <div className="home-hero-copy">
+            <span className="home-eyebrow">
+              <IconRacket width={15} height={15} />
+              <span>PLAY BADMINTON · CƠ SỞ 6 SÂN TIÊU CHUẨN</span>
             </span>
-          )}
-          <span className="quick-icon quick-icon-amber">
-            <IconOrderTicket width={25} height={25} />
-          </span>
-          <span className="quick-label">Đơn của tôi</span>
-        </Link>
+            <h1>Giữ trọn đam mê,<br />ở lại trên sân</h1>
+            <p className="home-hero-lead">Đặt sân dễ dàng · Vung vợt hết mình</p>
+            <p className="home-hero-description">
+              Cơ sở duy nhất gồm 6 sân thảm Yonex tiêu chuẩn thi đấu, đầy đủ tiện ích
+              sảnh chờ, quầy thu ngân và bãi đỗ xe rộng rãi.
+            </p>
+            <div className="home-feature-pills">
+              <span><IconRacket width={16} height={16} /> 6 Sân thi đấu</span>
+              <span><IconMapPin width={16} height={16} /> 1 Cơ sở duy nhất</span>
+              <span className="home-trophy"><IconTrophy width={16} height={16} /> Thảm Yonex chuẩn</span>
+            </div>
+            <Link to="/courts" className="hero-cta">
+              <span>Đặt sân ngay</span>
+              <IconChevronRight width={16} height={16} />
+            </Link>
+          </div>
 
-        <Link to="/pro" className="quick-card">
-          <span className="quick-icon quick-icon-blue">
-            <IconMemberCard width={25} height={25} />
-          </span>
-          <span className="quick-label">Thẻ hội viên</span>
-        </Link>
+          <form className="home-booking-card" onSubmit={searchAvailability}>
+            <h2>TÌM &amp; ĐẶT SÂN</h2>
 
-        <Link to="/support" className="quick-card">
-          <span className="quick-icon quick-icon-purple">
-            <IconHeadset width={25} height={25} />
-          </span>
-          <span className="quick-label">CSKH trực tuyến</span>
-        </Link>
+            <div className="home-booking-field">
+              <label htmlFor="home-court-choice">Chọn sân đấu</label>
+              <select
+                id="home-court-choice"
+                value={courtChoice}
+                onChange={(e) => setCourtChoice(e.target.value)}
+              >
+                <option value="all">Tất cả 6 sân (Sân 1 - Sân 6)</option>
+                {[1, 2, 3, 4, 5, 6].map((court) => (
+                  <option key={court} value={`Sân ${court}`}>Sân {court}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="home-booking-field">
+              <label htmlFor="home-date-choice">Ngày chơi</label>
+              <select
+                id="home-date-choice"
+                value={dateChoice}
+                onChange={(e) => setDateChoice(e.target.value as 'today_default' | 'today' | 'tomorrow')}
+              >
+                <option value="today_default">Hôm nay / Ngày mai</option>
+                <option value="today">Hôm nay</option>
+                <option value="tomorrow">Ngày mai</option>
+              </select>
+            </div>
+
+            <div className="home-booking-field">
+              <label htmlFor="home-period-choice">Khung giờ mong muốn</label>
+              <select
+                id="home-period-choice"
+                value={periodChoice}
+                onChange={(e) => setPeriodChoice(e.target.value)}
+              >
+                <option value="all">Tất cả khung giờ</option>
+                <option value="morning">Buổi sáng · 08:00–12:00</option>
+                <option value="afternoon">Buổi chiều · 12:00–17:00</option>
+                <option value="evening">Buổi tối · 17:00–22:00</option>
+              </select>
+            </div>
+
+            <button className="home-booking-submit" type="submit">
+              <IconSearch width={16} height={16} />
+              <span>Tìm lịch trống &amp; Đặt ngay</span>
+            </button>
+          </form>
+        </div>
+
+        <button
+          type="button"
+          className="hero-scroll-hint"
+          aria-label="Cuộn xuống xem Thông báo và Nhịp sống cầu lông"
+          onClick={() =>
+            document.getElementById('home-notice')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+        >
+          <svg
+            className="hero-scroll-arrow"
+            viewBox="0 0 24 24"
+            width="24"
+            height="24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <polyline points="6 13 12 19 18 13" />
+          </svg>
+        </button>
       </section>
 
       {/* Thanh Thông báo */}
       <button
         type="button"
+        id="home-notice"
         className="notice-bar"
         onClick={() => setNoticeOpen(true)}
         aria-label="Xem chi tiết thông báo bảo trì"
       >
         <span className="notice-pill">
           <IconMegaphone />
-          <span>Thông báo</span>
+          <span>Thông báo:</span>
         </span>
         <span className="notice-text">
           Thông báo bảo trì định kỳ thiết bị thảm sân &amp; hệ thống đèn LED tại các cụm sân
@@ -298,8 +384,57 @@ export function HomePage() {
         </span>
       </button>
 
+      {/* Hệ thống 6 sân thi đấu — cơ cấu giá chuẩn file TỔNG (80k–120k Thường · 50k–80k Pro) */}
+      <section className="court-showcase-section" id="courts-overview" aria-labelledby="courts-overview-heading">
+        <div className="court-showcase-header">
+          <span className="court-showcase-eyebrow">HỆ THỐNG 6 SÂN TIÊU CHUẨN</span>
+          <h2 id="courts-overview-heading" className="court-showcase-title">Hệ thống 6 sân thi đấu</h2>
+          <p className="court-showcase-subtitle">
+            Thảm Yonex 4.5mm · Đèn LED chống chói · Sẵn sàng đón lông thủ
+          </p>
+        </div>
+
+        <div className="court-showcase-grid">
+          {courtShowcase.map((court) => {
+            const badge = COURT_BADGE_META[court.status];
+            const isProUser = user?.tier === 'PRO';
+            return (
+              <article key={court.id} className="court-showcase-card">
+                <div className="court-showcase-thumb">
+                  <img src={court.image} alt={court.title} loading="lazy" />
+                  <span className={`court-status-pill ${badge.className}`}>
+                    <span className="court-status-dot" aria-hidden="true" />
+                    <span>{badge.label}</span>
+                  </span>
+                </div>
+
+                <div className="court-showcase-body">
+                  <h3 className="court-showcase-name">{court.title}</h3>
+                  <div className="court-showcase-price">
+                    {isProUser
+                      ? `${formatMoney(pricingRange.proMin)} – ${formatMoney(pricingRange.proMax)} / giờ`
+                      : `${formatMoney(pricingRange.regularMin)} – ${formatMoney(pricingRange.regularMax)} / giờ`}
+                  </div>
+                  <div className="court-showcase-price-sub">
+                    {isProUser
+                      ? `Đang áp dụng Gói Pro (Thường: ${formatMoney(pricingRange.regularMin)} – ${formatMoney(pricingRange.regularMax)})`
+                      : `Gói Pro: ${formatMoney(pricingRange.proMin)} – ${formatMoney(pricingRange.proMax)} / giờ`}
+                  </div>
+                  <Link
+                    to={`/courts?q=${encodeURIComponent(court.queryName)}&date=${today}`}
+                    className="court-showcase-cta"
+                  >
+                    Đặt ngay
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Chuyên mục Nhịp sống cầu lông */}
-      <section className="feed-section" aria-labelledby="feed-heading">
+      <section className="feed-section" id="news" aria-labelledby="feed-heading">
         <div className="feed-header">
           <div>
             <h2 id="feed-heading" className="feed-title">Nhịp sống cầu lông</h2>
@@ -314,7 +449,7 @@ export function HomePage() {
             }}
           >
             <span>{expandedFeed ? 'Thu gọn' : 'Xem thêm'}</span>
-            <IconChevronRight width={15} height={15} />
+            <IconArrowRight width={16} height={16} />
           </button>
         </div>
 
@@ -359,11 +494,18 @@ export function HomePage() {
                 />
               </div>
               <div className="article-body">
-                <span className={`article-tag article-tag-${article.tagTone}`}>
-                  {article.categoryLabel}
-                </span>
+                <div className="article-meta">
+                  <span className={`article-tag article-tag-${article.tagTone}`}>
+                    {article.categoryLabel}
+                  </span>
+                  <span className="article-read-time">{article.readTime}</span>
+                </div>
                 <h3 className="article-heading">{article.title}</h3>
                 <p className="article-excerpt">{article.excerpt}</p>
+                <span className="article-read-more">
+                  <span>Đọc chi tiết</span>
+                  <IconArrowRight width={15} height={15} />
+                </span>
               </div>
             </article>
           ))}
@@ -391,7 +533,7 @@ export function HomePage() {
       >
         <div className="stack">
           <p>
-            <strong>Thời Gian Cầu Lông</strong> tiến hành kiểm tra, vệ sinh thảm BWF tiêu chuẩn và cân chỉnh
+            <strong>SportHub</strong> tiến hành kiểm tra, vệ sinh thảm BWF tiêu chuẩn và cân chỉnh
             hệ thống đèn LED chống chói định kỳ vào khung giờ <strong>00:00 – 05:30 sáng Thứ Ba hằng tuần</strong>
             (ngoài khung giờ hoạt động của khách hàng).
           </p>

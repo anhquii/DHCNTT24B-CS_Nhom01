@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
-import { BOOKING_WINDOW_DAYS, clampIsoDate, formatDate, formatMoney, toIsoDate, addDays } from '../utils/format';
+import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { BOOKING_WINDOW_DAYS, clampIsoDate, formatDateShort, formatMoney, toIsoDate, addDays } from '../utils/format';
 
 // ===== Button =====
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -8,18 +9,40 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   loading?: boolean;
   block?: boolean;
+  /** Lý do vô hiệu hóa bằng chữ (file 05 mục 2 & 4). */
+  disabledReason?: string;
 }
-export function Button({ variant = 'primary', loading, block, disabled, children, className = '', ...rest }: ButtonProps) {
+export function Button({
+  variant = 'primary',
+  loading,
+  block,
+  disabled,
+  disabledReason,
+  children,
+  className = '',
+  ...rest
+}: ButtonProps) {
+  const reasonId = useId();
+  const isDisabled = Boolean(disabled || loading);
   return (
-    <button
-      className={`btn btn-${variant} ${block ? 'btn-block' : ''} ${className}`}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      {...rest}
-    >
-      {loading && <span className="spinner spinner-sm" aria-hidden />}
-      {children}
-    </button>
+    <>
+      <button
+        className={`btn btn-${variant} ${block ? 'btn-block' : ''} ${className}`}
+        disabled={isDisabled}
+        aria-busy={loading || undefined}
+        aria-describedby={isDisabled && disabledReason ? reasonId : rest['aria-describedby']}
+        title={isDisabled && disabledReason ? disabledReason : rest.title}
+        {...rest}
+      >
+        {loading && <span className="spinner spinner-sm" aria-hidden="true" />}
+        {children}
+      </button>
+      {isDisabled && disabledReason && (
+        <small id={reasonId} className="hint" role="note">
+          {disabledReason}
+        </small>
+      )}
+    </>
   );
 }
 
@@ -97,13 +120,12 @@ export function DatePicker({ value, onChange, min, max, label = 'Chọn ngày' }
 
   const canPrev = value > effectiveMin;
   const canNext = value < effectiveMax;
-  const daysAhead = Math.round(
-    (new Date(`${effectiveMax}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86_400_000,
-  );
   return (
     <div className="datepicker">
       <div className="datepicker-controls">
-        <Button variant="ghost" className="datepicker-nav" aria-label="Ngày trước" disabled={!canPrev} onClick={() => onChange(clamp(addDays(value, -1)))}>‹</Button>
+        <Button variant="ghost" className="datepicker-nav" aria-label="Ngày trước" disabled={!canPrev} onClick={() => onChange(clamp(addDays(value, -1)))}>
+          <CaretLeft size={18} aria-hidden="true" />
+        </Button>
         <label className="sr-only" htmlFor="dp">{label}</label>
         <input
           id="dp"
@@ -111,15 +133,16 @@ export function DatePicker({ value, onChange, min, max, label = 'Chọn ngày' }
           value={value}
           min={effectiveMin}
           max={effectiveMax}
-          aria-describedby="dp-hint"
           onChange={(e) => e.target.value && onChange(clamp(e.target.value))}
         />
-        <Button variant="ghost" className="datepicker-nav" aria-label="Ngày sau" disabled={!canNext} onClick={() => onChange(clamp(addDays(value, 1)))}>›</Button>
+        <span className="datepicker-vn-label" data-testid="datepicker-formatted">
+          {formatDateShort(value)}
+        </span>
+        <Button variant="ghost" className="datepicker-nav" aria-label="Ngày sau" disabled={!canNext} onClick={() => onChange(clamp(addDays(value, 1)))}>
+          <CaretRight size={18} aria-hidden="true" />
+        </Button>
         {value !== today && <Button variant="secondary" className="datepicker-today" onClick={() => onChange(today)}>Hôm nay</Button>}
       </div>
-      <small id="dp-hint" className="hint datepicker-hint">
-        Chỉ đặt trước tối đa {daysAhead} ngày · đến {formatDate(effectiveMax)}
-      </small>
     </div>
   );
 }
@@ -129,22 +152,23 @@ export function MoneyText({ value, className = '' }: { value: number; className?
   return <span className={`money ${className}`}>{formatMoney(value)}</span>;
 }
 
-// ===== StatusBadge =====
+// ===== StatusBadge (đủ 06 trạng thái SRS mục 4) =====
 const STATUS_LABEL: Record<string, { text: string; tone: string }> = {
-  PENDING_PAYMENT: { text: 'Chờ thanh toán', tone: 'warning' },
   CONFIRMED: { text: 'Đã xác nhận', tone: 'success' },
-  PARTIALLY_CANCELLED: { text: 'Hủy một phần', tone: 'warning' },
-  CANCELLED: { text: 'Đã hủy', tone: 'danger' },
-  COMPLETED: { text: 'Hoàn thành', tone: 'muted' },
-  ACTIVE: { text: 'Hiệu lực', tone: 'success' },
   CHECKED_IN: { text: 'Đã nhận sân', tone: 'info' },
-  NO_SHOW: { text: 'Không đến', tone: 'danger' },
+  COMPLETED: { text: 'Hoàn tất', tone: 'muted' },
+  CANCELLED_BY_USER: { text: 'Khách đã hủy', tone: 'danger' },
+  CANCELLED_BY_OWNER: { text: 'Chủ sân hủy', tone: 'danger' },
+  NO_SHOW_CANCELLED: { text: 'Quá hạn nhận sân', tone: 'danger' },
   PENDING: { text: 'Chờ thanh toán', tone: 'warning' },
   SUCCESS: { text: 'Thành công', tone: 'success' },
   FAILED: { text: 'Thất bại', tone: 'danger' },
   EXPIRED: { text: 'Hết hạn', tone: 'muted' },
   PRO: { text: 'PRO', tone: 'pro' },
   REGULAR: { text: 'Thường', tone: 'muted' },
+  OWNER: { text: 'CHỦ SÂN', tone: 'pro' },
+  ACTIVE: { text: 'Đang hoạt động', tone: 'success' },
+  MAINTENANCE: { text: 'Bảo trì', tone: 'warning' },
 };
 export function StatusBadge({ status }: { status: string }) {
   const s = STATUS_LABEL[status] ?? { text: status, tone: 'muted' };

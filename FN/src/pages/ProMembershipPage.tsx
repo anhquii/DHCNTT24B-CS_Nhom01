@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { QRCodeSVG } from 'qrcode.react';
+import { Check } from '@phosphor-icons/react';
 import { ApiError } from '../api/client';
 import { membershipApi } from '../api/services';
 import type { MembershipOrderDto, MembershipPlanDto, MembershipStatusDto } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
+import { SRS_ERRORS } from '../constants/errors';
 import { Alert, EmptyState, Loading, Modal, useToast } from '../components/Feedback';
+import { QrCode } from '../components/QrCode';
 import { Button, MoneyText, StatusBadge, Table, type Column } from '../components/ui';
 import { formatDateTime } from '../utils/format';
 
@@ -82,10 +84,10 @@ export function ProMembershipPage() {
     <div className="stack">
       <div className="page-banner">
         <div>
-          <span className="badge badge-info" style={{ marginBottom: 8 }}>Đặc quyền Thời Gian Cầu Lông</span>
+          <span className="badge badge-info" style={{ marginBottom: 8 }}>Đặc quyền SportHub</span>
           <h1>Thẻ hội viên Pro</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Tiết kiệm 20% mọi khung giờ (kể cả giờ cao điểm) và tự do đặt lịch xen kẽ không giới hạn.
+            Hưởng đơn giá ưu đãi Gói Pro (50.000đ/giờ thường, 80.000đ/giờ cao điểm) và tự do đặt lịch xen kẽ không giới hạn.
           </p>
         </div>
         <Link to="/courts" className="btn btn-secondary">Xem bảng giá Pro trên lịch sân</Link>
@@ -123,7 +125,11 @@ export function ProMembershipPage() {
               </div>
             </div>
             <ul className="benefit-list">
-              {plan.benefits.map((b, i) => <li key={i}>✓ {b}</li>)}
+              {plan.benefits.map((b, i) => (
+                <li key={i}>
+                  <Check size={16} aria-hidden="true" /> <span>{b}</span>
+                </li>
+              ))}
             </ul>
             {user ? (
               user.role === 'CUSTOMER' ? (
@@ -134,9 +140,9 @@ export function ProMembershipPage() {
                 <Alert tone="info">Chỉ tài khoản Khách hàng mới có thể đăng ký Thẻ hội viên Pro.</Alert>
               )
             ) : (
-              <Button block disabled>
-                Chỉ hội viên đã đăng nhập mới mở được Thẻ Pro
-              </Button>
+              <Link to="/login?redirect=%2Fpro" className="btn btn-primary btn-block">
+                Đăng nhập để mở Thẻ hội viên Pro
+              </Link>
             )}
           </article>
         ))}
@@ -158,11 +164,24 @@ export function ProMembershipPage() {
       <Modal
         open={!!activeOrder}
         title="Thanh toán Thẻ hội viên Pro qua QR"
-        onClose={() => setActiveOrder(null)}
+        onClose={() => {
+          if (activeOrder?.status === 'PENDING') {
+            toast.show(`${SRS_ERRORS['E-SportHub-006']} (E-SportHub-006)`, 'info');
+          }
+          setActiveOrder(null);
+        }}
         footer={
           activeOrder?.status === 'PENDING' ? (
             <>
-              <Button variant="ghost" onClick={() => setActiveOrder(null)}>Đóng</Button>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  toast.show(`${SRS_ERRORS['E-SportHub-006']} (E-SportHub-006)`, 'info');
+                  setActiveOrder(null);
+                }}
+              >
+                Đóng
+              </Button>
               <Button loading={busy} onClick={handleConfirm}>Xác nhận đã thanh toán (Mô phỏng)</Button>
             </>
           ) : (
@@ -178,7 +197,7 @@ export function ProMembershipPage() {
 
             {activeOrder.status === 'PENDING' && activeOrder.qrContent && (
               <div className="qr-box">
-                <QRCodeSVG value={activeOrder.qrContent} size={180} includeMargin />
+                <QrCode value={activeOrder.qrContent} size={180} label={`Mã QR thanh toán gói ${activeOrder.planName}`} />
                 <p className="muted small">Quét mã QR bằng ứng dụng ngân hàng. Hết hạn lúc {formatDateTime(activeOrder.expiresAtUtc)}.</p>
                 <Alert tone="info">Trong bản demo, bấm nút <strong>Xác nhận đã thanh toán (Mô phỏng)</strong> để kích hoạt thẻ ngay.</Alert>
               </div>

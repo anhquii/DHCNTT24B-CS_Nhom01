@@ -6,7 +6,7 @@ import type { BookingItemDto, BookingOrderDetailDto, RefundPreviewDto } from '..
 import { Alert, Loading, Modal, useToast } from '../components/Feedback';
 import { CheckInPassCard } from '../components/OrderCard';
 import { Button, Field, MoneyText, StatusBadge, Table, type Column } from '../components/ui';
-import { formatDate, formatDateTime, hourRange } from '../utils/format';
+import { formatDate, formatDateTime, formatMoney, hourRange } from '../utils/format';
 
 type CancelTarget =
   | { kind: 'order' }
@@ -77,7 +77,7 @@ export function BookingDetailPage() {
       setTarget(null);
       toast.show(
         res.refund.refundAmount > 0
-          ? `Đã hủy thành công. Số tiền hoàn: ${res.refund.refundAmount.toLocaleString('vi-VN')} đ.`
+          ? `Đã hủy thành công. Số tiền hoàn: ${formatMoney(res.refund.refundAmount)}.`
           : 'Đã hủy thành công.',
         'success'
       );
@@ -98,8 +98,10 @@ export function BookingDetailPage() {
     );
   }
 
-  const activeItems = order.items.filter((i) => i.status === 'ACTIVE');
+  const activeItems = order.items.filter((i) => i.status === 'CONFIRMED');
   const canCancelAny = activeItems.some((i) => i.canCancel);
+  const isCancelledStatus = (st: BookingItemDto['status']) =>
+    st === 'CANCELLED_BY_USER' || st === 'CANCELLED_BY_OWNER' || st === 'NO_SHOW_CANCELLED';
 
   const columns: Column<BookingItemDto>[] = [
     { key: 'court', header: 'Sân', render: (i) => <strong>{i.courtName}</strong> },
@@ -112,7 +114,7 @@ export function BookingDetailPage() {
       header: 'Thao tác',
       align: 'right',
       render: (i) =>
-        i.status === 'CANCELLED' ? (
+        isCancelledStatus(i.status) ? (
           <span className="muted small">Hoàn <MoneyText value={i.refundAmount} /></span>
         ) : i.canCancel ? (
           <Button variant="danger" onClick={() => openCancel({ kind: 'item', item: i })}>Hủy sân này</Button>
@@ -165,7 +167,7 @@ export function BookingDetailPage() {
         <h2>Chi tiết các sân đã đặt ({order.items.length})</h2>
         <Table columns={columns} rows={order.items} rowKey={(i) => i.id} />
         <p className="muted small" style={{ marginTop: 12 }}>
-          Chính sách hủy: Hủy trước ≥ 8 giờ hoàn 100% · Dưới 8 giờ giữ cọc 20% · Không thể hủy trong cửa sổ Check-in (30 phút trước giờ chơi).
+          Chính sách hủy: Hủy trước ≥ 08 giờ hoàn 100% số đã trả · Dưới 08 giờ giữ cọc 20% · Không thể hủy trong cửa sổ Check-in (15 phút trước giờ bắt đầu).
         </p>
       </div>
 

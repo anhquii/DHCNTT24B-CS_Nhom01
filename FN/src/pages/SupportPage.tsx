@@ -20,15 +20,15 @@ const QUICK_TOPICS = [
 function buildReply(question: string): string {
   const q = question.toLowerCase();
   if (q.includes('hủy') || q.includes('hoàn')) {
-    return 'Theo chính sách Thời Gian Cầu Lông: Hủy trước giờ chơi ≥ 8 tiếng được hoàn 100%; hủy dưới 8 tiếng giữ cọc 20% (hoàn 80%). Trong vòng 30 phút trước giờ chơi (cửa sổ Check-in), đơn không thể hủy.';
+    return 'Theo chính sách SportHub: Hủy trước giờ chơi ≥ 08 giờ được hoàn 100% số đã trả; hủy dưới 08 giờ giữ cọc 20% (đã trả 100% thì hoàn 80%). Trong cửa sổ Check-in (15 phút trước giờ bắt đầu), đơn không thể hủy trực tuyến.';
   }
   if (q.includes('qr') || q.includes('nhận sân') || q.includes('check-in')) {
-    return 'Bạn vào mục "Đơn của tôi" → chọn đơn đặt sân để lấy Mã Check-in 6 chữ số và mã QR. Xuất trình mã tại quầy trong vòng 30 phút trước giờ chơi để nhận sân ngay!';
+    return 'Bạn vào mục "Đơn của tôi" → chọn đơn đặt sân để lấy Mã Check-in 6 chữ số và mã QR. Xuất trình mã tại quầy trong cửa sổ Check-in (±15 phút quanh giờ bắt đầu) để nhận sân ngay!';
   }
   if (q.includes('pro') || q.includes('hội viên')) {
     return 'Thẻ hội viên Pro giảm trực tiếp 20% trên mọi khung giờ (cả giờ thường và cao điểm), đồng thời mở khóa đặt khung giờ xen kẽ linh hoạt trên cùng một sân.';
   }
-  return 'Cảm ơn bạn đã liên hệ CSKH Thời Gian Cầu Lông! Tư vấn viên đã ghi nhận nội dung và sẽ hỗ trợ bạn ngay, hoặc bạn có thể gọi nhanh Hotline 1900 6868 (08:00 – 22:00).';
+  return 'Cảm ơn bạn đã liên hệ CSKH SportHub! Tư vấn viên đã ghi nhận nội dung và sẽ hỗ trợ bạn ngay, hoặc bạn có thể gọi nhanh Hotline 1900 6868 (08:00 – 22:00).';
 }
 
 export function SupportPage() {
@@ -38,7 +38,7 @@ export function SupportPage() {
     {
       id: 1,
       sender: 'agent',
-      text: `Xin chào${user ? ` ${user.fullName}` : ''}! Đội ngũ CSKH Thời Gian Cầu Lông có thể hỗ trợ gì cho bạn hôm nay?`,
+      text: `Xin chào${user ? ` ${user.fullName}` : ''}! Đội ngũ CSKH SportHub có thể hỗ trợ gì cho bạn hôm nay?`,
       time: 'Trực tuyến',
     },
   ]);
@@ -104,7 +104,7 @@ export function SupportPage() {
               <span className="muted small">Hợp tác CLB &amp; đặt sân cố định tháng</span>
             </div>
           </div>
-          <div><strong>cskh@thoigiancaulong.vn</strong></div>
+          <div><strong>cskh@sporthub.vn</strong></div>
           <p className="muted small" style={{ margin: '6px 0 0' }}>Ưu đãi riêng cho CLB đặt lịch cố định theo quý và giải phong trào.</p>
         </div>
       </div>
@@ -162,7 +162,7 @@ export function SupportPage() {
             <p>
               Bạn có thể hủy từng sân lẻ trong đơn hoặc hủy toàn bộ đơn tại trang <strong>Đơn của tôi</strong>.
               Hủy trước giờ chơi từ 8 giờ trở lên: hoàn 100%. Hủy dưới 8 giờ trước giờ chơi: giữ phí cọc 20%, hoàn 80%.
-              Trong vòng 30 phút trước giờ chơi (cửa sổ Check-in): không thể hủy.
+              Trong vòng 15 phút trước giờ bắt đầu (cửa sổ Check-in): không thể hủy trực tuyến.
             </p>
           </details>
           <details className="faq-item">
@@ -177,7 +177,7 @@ export function SupportPage() {
             <summary>3. Nhận sân tại quầy cần chuẩn bị gì?</summary>
             <p>
               Chỉ cần mở chi tiết đơn trong mục <strong>Đơn của tôi</strong>, đưa mã QR hoặc đọc mã Check-in gồm 6 chữ số cho
-              nhân viên trực sân trong vòng 30 phút trước giờ bắt đầu.
+              nhân viên trực sân trong cửa sổ Check-in (±15 phút quanh giờ bắt đầu).
             </p>
           </details>
         </div>

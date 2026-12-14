@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { scheduleApi } from '../api/services';
-import type { PriceRuleDto, ScheduleDto, Tier } from '../api/types';
+import type { PriceRuleDto, ScheduleDto } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { CourtArena3D } from '../components/CourtArena3D';
 import { Alert, EmptyState, Loading, useToast } from '../components/Feedback';
 import { SlotGrid, slotKey, type SelectedSlot } from '../components/SlotGrid';
-import { Button, DatePicker, MoneyText, StatusBadge, Table, useLiveToday, type Column } from '../components/ui';
+import { Button, DatePicker, MoneyText, useLiveToday } from '../components/ui';
 import { BOOKING_WINDOW_DAYS, addDays, clampIsoDate, formatDate, hourRange } from '../utils/format';
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -17,20 +16,23 @@ export function SchedulePage() {
   const toast = useToast();
   const showToast = toast.show;
   const [searchParams] = useSearchParams();
+  const courtQuery = searchParams.get('q') ?? '';
   // Hôm nay/thời hạn đặt luôn trượt theo thời gian thực, kể cả khi trang mở qua nửa đêm.
   const today = useLiveToday();
   const maxDate = addDays(today, BOOKING_WINDOW_DAYS);
 
-  const [date, setDate] = useState(today);
-  const [viewMode, setViewMode] = useState<'grid' | '3d'>('grid');
+  const [date, setDate] = useState(() => clampIsoDate(searchParams.get('date') ?? today, today, maxDate));
+  const requestedPeriod = searchParams.get('period');
+  const periodFilter = requestedPeriod === 'morning' || requestedPeriod === 'afternoon' || requestedPeriod === 'evening'
+    ? requestedPeriod
+    : 'all';
   const [activeCourtId, setActiveCourtId] = useState<number>(1);
-  const [tierPreview, setTierPreview] = useState<Tier | undefined>(undefined);
   const [schedule, setSchedule] = useState<ScheduleDto | null>(null);
-  const [rules, setRules] = useState<PriceRuleDto[]>([]);
+  const [priceRules, setPriceRules] = useState<PriceRuleDto[]>([]);
+  const showPriceBoard = searchParams.get('pricing') === '1';
   const [selected, setSelected] = useState<SelectedSlot[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const selectedRef = useRef<SelectedSlot[]>([]);
   useEffect(() => {
     selectedRef.current = selected;
@@ -44,13 +46,12 @@ export function SchedulePage() {
         setError(null);
       }
       try {
-        const [s, r] = await Promise.all([
-          scheduleApi.schedule(date, tierPreview),
+        const [s, rules] = await Promise.all([
+          scheduleApi.schedule(date),
           scheduleApi.priceRules(),
         ]);
         setSchedule(s);
-        setRules(r);
-        setLastUpdated(new Date());
+        setPriceRules(rules);
         if (!silent) {
           setSelected([]);
         } else {
@@ -70,7 +71,7 @@ export function SchedulePage() {
         }
 
         if (!silent) {
-          const q = (searchParams.get('q') ?? '').trim().toLowerCase();
+          const q = courtQuery.trim().toLowerCase();
           if (q && s.courts.length > 0) {
             const matched = s.courts.find((c) => c.courtName.toLowerCase().includes(q));
             if (matched) setActiveCourtId(matched.courtId);
@@ -82,7 +83,7 @@ export function SchedulePage() {
         if (!silent) setLoading(false);
       }
     },
-    [date, tierPreview, searchParams, showToast],
+    [date, courtQuery, showToast],
   );
 
   useEffect(() => { void load(); }, [load]);
@@ -128,101 +129,147 @@ export function SchedulePage() {
       return groups;
     }, []);
 
-  const priceColumns: Column<PriceRuleDto>[] = [
-    { key: 'name', header: 'Khung giá', render: (r) => <strong>{r.name}</strong> },
-    { key: 'hours', header: 'Giờ áp dụng', render: (r) => hourRange(r.startHour, r.endHour) },
-    { key: 'regular', header: 'Giá Thường', align: 'right', render: (r) => <MoneyText value={r.regularPrice} /> },
-    { key: 'pro', header: 'Giá Pro (-20%)', align: 'right', render: (r) => <MoneyText value={r.proPrice} className="money-pro" /> },
-  ];
+  const selectionPanel = (
+    <aside className="booking-selection-card" aria-label="Chi tiết khung giờ đã chọn">
+      <div className="booking-selection-heading">
+        <div>
+          <h2>Chi tiết đặt sân</h2>
+          <span>{formatDate(schedule?.date ?? date)}</span>
+        </div>
+        {selected.length > 0 && (
+          <button type="button" className="booking-clear-link" onClick={() => setSelected([])}>
+            Xóa hết
+          </button>
+        )}
+      </div>
+
+      <div className="booking-selection-list" aria-live="polite">
+        {selectedGrouped.length === 0 ? (
+          <div className="booking-selection-empty">Chọn khung giờ còn trống để xem chi tiết tại đây.</div>
+        ) : selectedGrouped.map((group) => (
+          <section className="booking-court-group" key={group.courtId}>
+            <div className="booking-court-group-head">
+              <strong>{group.courtName}</strong>
+              <MoneyText value={group.slots.reduce((sum, slot) => sum + slot.price, 0)} />
+            </div>
+            <div className="booking-slot-chips">
+              {group.slots.map((slot) => (
+                <button
+                  type="button"
+                  className="booking-slot-chip"
+                  key={slotKey(slot.courtId, slot.hour)}
+                  onClick={() => toggleSlot(slot)}
+                  aria-label={`Bỏ chọn ${slot.courtName} ${hourRange(slot.hour, slot.hour + 1)}`}
+                  title="Bấm để bỏ chọn khung giờ"
+                >
+                  {hourRange(slot.hour, slot.hour + 1)} <span aria-hidden="true">×</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="booking-selection-totals">
+        <div><span>Số sân đã chọn</span><strong>{selectedGrouped.length} sân</strong></div>
+        <div><span>Tổng thời lượng</span><strong>{selected.length} giờ</strong></div>
+        <div className="booking-grand-total"><span>Tạm tính</span><strong><MoneyText value={totalSelected} /></strong></div>
+      </div>
+      <Button
+        className="booking-submit-button"
+        disabled={selected.length === 0}
+        onClick={() => toast.show('Chức năng Đặt sân trực tuyến (UC-04) do Nhóm trưởng (A) tích hợp từ dữ liệu SlotGrid này.', 'info')}
+      >
+        Đặt sân{selected.length > 0 ? ` (${selected.length}h)` : ''}
+      </Button>
+      <p className="booking-selection-note">Bấm vào khung giờ đã chọn để bỏ chọn.</p>
+    </aside>
+  );
+
+  const dateControl = (
+    <div className="date-toolbar date-toolbar-inline">
+      <DatePicker value={date} onChange={handleDateChange} min={today} max={maxDate} label="Ngày chơi" />
+    </div>
+  );
 
   return (
     <div className="stack">
-      {/* Thanh điều khiển: mỗi nhóm một nhãn riêng — ngày chơi và chế độ xem giá
-          là hai lựa chọn độc lập, không nhồi chung một hàng với badge trạng thái
-          và nút làm mới. Hàng meta ở dưới chỉ chứa trạng thái tải lịch. */}
-      <div className="card schedule-toolbar">
-        <div className="schedule-toolbar-main">
-          <div className="toolbar-field">
-            <span className="toolbar-label">Ngày chơi</span>
-            <DatePicker value={date} onChange={handleDateChange} min={today} max={maxDate} />
-          </div>
-
-          <div className="toolbar-field toolbar-field-tier">
-            <span className="toolbar-label">Giá áp dụng</span>
-            <div className="tabs schedule-tier-tabs" role="group" aria-label="Giá áp dụng">
-              <button
-                type="button"
-                className={`tab${!tierPreview ? ' tab-active' : ''}`}
-                aria-pressed={!tierPreview}
-                aria-label="Giá theo tài khoản"
-                onClick={() => setTierPreview(undefined)}
-              >
-                Theo tài khoản
-              </button>
-              <button
-                type="button"
-                className={`tab${tierPreview === 'REGULAR' ? ' tab-active' : ''}`}
-                aria-pressed={tierPreview === 'REGULAR'}
-                aria-label="Giá Thường"
-                onClick={() => setTierPreview('REGULAR')}
-              >
-                Thường
-              </button>
-              <button
-                type="button"
-                className={`tab${tierPreview === 'PRO' ? ' tab-active' : ''}`}
-                aria-pressed={tierPreview === 'PRO'}
-                aria-label="Giá Pro (-20%)"
-                onClick={() => setTierPreview('PRO')}
-              >
-                Pro −20%
-              </button>
-            </div>
-            <span className="hint toolbar-field-hint" aria-live="polite">
-              {!tierPreview ? (
-                <>
-                  Đang áp dụng theo hạng thẻ của bạn
-                  <StatusBadge status={schedule?.tier ?? user?.tier ?? 'REGULAR'} />
-                </>
-              ) : tierPreview === 'PRO' ? (
-                'Đang xem trước giá Pro (−20%)'
-              ) : (
-                'Đang xem trước giá Thường'
-              )}
-            </span>
-          </div>
-        </div>
-
-        <div className="schedule-toolbar-meta">
-          <span className="toolbar-updated" aria-live="polite">
-            <span className="toolbar-updated-dot" aria-hidden="true" />
-            {lastUpdated
-              ? `Cập nhật ${lastUpdated.toLocaleTimeString('vi-VN')} · Tự làm mới mỗi 30 giây`
-              : 'Đang tải lịch…'}
-          </span>
-          <Button variant="ghost" className="toolbar-refresh" aria-label="Làm mới lịch sân" onClick={() => void load()}>
-            <span aria-hidden="true">↻</span> Làm mới
-          </Button>
-        </div>
-      </div>
-
       {error && <Alert tone="error" title="Lỗi tải lịch">{error}</Alert>}
+
+      {/* Thanh bảng giá theo khung giờ & hạng thẻ (UC-03) */}
+      {!loading && priceRules.length > 0 && (
+        <section className="price-board-bar" aria-label="Bảng giá thuê sân cầu lông">
+          <div className="price-board-summary">
+            <div className="price-board-badge-group">
+              <span className="badge badge-info">Bảng giá niêm yết</span>
+              <span className="price-board-tier-note">
+                Đang áp dụng giá:{' '}
+                <strong>
+                  {schedule?.tier === 'PRO' ? 'Hội viên PRO' : 'Khách Thường'}
+                </strong>
+              </span>
+            </div>
+            <div className="price-board-pills">
+              {priceRules.map((rule) => (
+                <span
+                  key={rule.id}
+                  className={`price-rule-pill ${rule.isPeak ? 'is-peak' : 'is-regular'}`}
+                >
+                  <strong>{rule.name}</strong> ({rule.startHour}:00–{rule.endHour}:00):{' '}
+                  <MoneyText
+                    value={schedule?.tier === 'PRO' ? rule.proPrice : rule.regularPrice}
+                  />
+                  /giờ
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {showPriceBoard && (
+            <div className="price-board-table-wrap">
+              <table className="table price-compare-table">
+                <thead>
+                  <tr>
+                    <th>Khung giờ áp dụng</th>
+                    <th>Khung thời gian</th>
+                    <th style={{ textAlign: 'right' }}>Giá gói Thường</th>
+                    <th style={{ textAlign: 'right' }}>Giá Gói Pro</th>
+                    <th style={{ textAlign: 'right' }}>Tiết kiệm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {priceRules.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <strong>{r.name}</strong>{' '}
+                        {r.isPeak && <span className="badge badge-warning">Cao điểm</span>}
+                      </td>
+                      <td>
+                        {String(r.startHour).padStart(2, '0')}:00 –{' '}
+                        {String(r.endHour).padStart(2, '0')}:00
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <MoneyText value={r.regularPrice} />/giờ
+                      </td>
+                      <td style={{ textAlign: 'right', color: 'var(--color-primary)', fontWeight: 700 }}>
+                        <MoneyText value={r.proPrice} />/giờ
+                      </td>
+                      <td style={{ textAlign: 'right', color: 'var(--color-info)', fontWeight: 600 }}>
+                        -<MoneyText value={r.regularPrice - r.proPrice} />/giờ
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      )}
 
       {loading ? (
         <Loading text="Đang tải lịch sân..." />
       ) : !schedule || schedule.courts.length === 0 ? (
         <EmptyState title="Chưa có dữ liệu sân" description="Vui lòng thử lại sau." />
-      ) : viewMode === '3d' ? (
-        <CourtArena3D
-          date={schedule.date}
-          courts={schedule.courts}
-          activeCourtId={activeCourtId}
-          selected={selected}
-          onSelectCourt={(courtId) => {
-            setActiveCourtId(courtId);
-            setViewMode('grid');
-          }}
-        />
       ) : (
         <SlotGrid
           date={schedule.date}
@@ -230,77 +277,18 @@ export function SchedulePage() {
           closeHour={schedule.closeHour}
           courts={schedule.courts}
           tier={schedule.tier}
+          role={user?.role ?? 'CUSTOMER'}
           selected={selected}
           activeCourtId={activeCourtId}
           onSelectCourt={setActiveCourtId}
-          onBackTo3D={() => setViewMode('3d')}
+          selectionPanel={selectionPanel}
+          dateControl={dateControl}
           onToggle={toggleSlot}
           onRejected={(code, msg) => toast.show(`${msg} (${code})`, 'warning')}
+          periodFilter={periodFilter}
         />
       )}
 
-      {/* Tóm tắt các ô đang chọn – điểm tích hợp cho UC-04 (nhóm trưởng A).
-          Dính ở đáy khi cuộn để Tạm tính / Bỏ chọn hết / Đặt sân luôn bấm được. */}
-      {selected.length > 0 && (
-        <div className="card selection-bar" role="region" aria-label="Tóm tắt khung giờ đã chọn">
-          <div className="selection-summary">
-            <div className="selection-head">
-              <strong>Đã chọn {selected.length} khung giờ</strong>
-              <span className="muted small">
-                {selectedGrouped.length} sân · {formatDate(schedule?.date ?? date)}
-              </span>
-            </div>
-            <div className="chips">
-              {selectedGrouped.map((group) => (
-                <div key={group.courtId} className="chip-group">
-                  <span className="chip-group-label">{group.courtName}</span>
-                  {group.slots.map((s) => (
-                    <button
-                      key={slotKey(s.courtId, s.hour)}
-                      type="button"
-                      className="chip"
-                      onClick={() => toggleSlot(s)}
-                      title="Bấm để bỏ chọn khung giờ này"
-                      aria-label={`Bỏ chọn ${s.courtName} ${hourRange(s.hour, s.hour + 1)}`}
-                    >
-                      <span>{hourRange(s.hour, s.hour + 1)}</span>
-                      <span className="chip-remove" aria-hidden="true">×</span>
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-            <p className="selection-hint muted small">Bấm vào một khung giờ để bỏ chọn riêng lẻ.</p>
-          </div>
-
-          {/* Lưới 2 cột × 2 hàng: hàng trên là nhãn "Tạm tính:" và số tiền,
-              hàng dưới đặt "Bỏ chọn hết" ngay dưới nhãn, "Đặt sân" ngay dưới số tiền. */}
-          <div className="selection-actions">
-            <span className="selection-total-label">Tạm tính:</span>
-            <span className="money-lg selection-total-value" aria-live="polite"><MoneyText value={totalSelected} /></span>
-            <Button variant="ghost" className="selection-clear-btn" onClick={() => setSelected([])}>
-              Bỏ chọn hết
-            </Button>
-            <Button
-              className="selection-continue-btn"
-              onClick={() =>
-                toast.show('Chức năng Đặt sân trực tuyến (UC-04) do Nhóm trưởng (A) tích hợp từ dữ liệu SlotGrid này.', 'info')
-              }
-            >
-              Đặt sân
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {/* Bảng giá giờ thường / giờ cao điểm */}
-      <div className="card">
-        <div className="card-head">
-          <h2>Bảng giá niêm yết</h2>
-          {user?.tier !== 'PRO' && <Link to="/pro" className="btn btn-secondary">Mở Thẻ hội viên Pro giảm 20%</Link>}
-        </div>
-        <Table columns={priceColumns} rows={rules} rowKey={(r) => r.id} />
-      </div>
     </div>
   );
 }

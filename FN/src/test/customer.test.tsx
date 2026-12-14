@@ -42,7 +42,7 @@ describe('Validation & Format utilities', () => {
   });
 
   it('formats money and hour range', () => {
-    expect(formatMoney(120000)).toContain('120');
+    expect(formatMoney(120000)).toBe('120.000đ');
     expect(hourRange(8, 9)).toBe('08:00 – 09:00');
   });
 });
@@ -69,7 +69,7 @@ describe('DatePicker booking window (7 days, real-time)', () => {
     expect(input.max).toBe(max);
     // Giá trị ngoài khoảng bị kẹp về cận trên ngay khi render/tải trang.
     expect(onChange).toHaveBeenCalledWith(max);
-    expect(screen.getByText(/Chỉ đặt trước tối đa 7 ngày/)).toBeInTheDocument();
+    expect(document.querySelector('#dp-hint')).toBeNull();
   });
 
   it('clamps a manually typed date beyond 7 days and disables next at the cap', async () => {
@@ -135,7 +135,7 @@ describe('SlotGrid component & business rules', () => {
       <SlotGrid date="2026-12-20" openHour={8} closeHour={13} courts={courts} tier="REGULAR" selected={[]} onToggle={onToggle} onRejected={onRejected} />
     );
 
-    await user.click(screen.getByRole('button', { name: /Sân 1 08:00-09:00/ }));
+    await user.click(screen.getByRole('button', { name: /Sân 1, 08:00-09:00/ }));
     expect(onToggle).not.toHaveBeenCalled();
     expect(onRejected).toHaveBeenCalledWith('E-SportHub-001', expect.any(String));
   });
@@ -150,7 +150,7 @@ describe('SlotGrid component & business rules', () => {
       <SlotGrid date="2026-12-20" openHour={8} closeHour={13} courts={courts} tier="REGULAR" selected={selected} onToggle={onToggle} onRejected={onRejected} />
     );
 
-    await user.click(screen.getByRole('button', { name: /Sân 1 11:00-12:00/ }));
+    await user.click(screen.getByRole('button', { name: /Sân 1, 11:00-12:00/ }));
     expect(onToggle).not.toHaveBeenCalled();
     expect(onRejected).toHaveBeenCalledWith('E-SportHub-003', expect.any(String));
   });
@@ -158,14 +158,50 @@ describe('SlotGrid component & business rules', () => {
   it('allows alternate hour selection for PRO tier', async () => {
     const user = userEvent.setup();
     const onToggle = vi.fn();
-    const selected: SelectedSlot[] = [{ courtId: 1, courtName: 'Sân 1', date: '2026-12-20', hour: 9, price: 64000 }];
+    const selected: SelectedSlot[] = [{ courtId: 1, courtName: 'Sân 1', date: '2026-12-20', hour: 9, price: 50000 }];
 
     render(
       <SlotGrid date="2026-12-20" openHour={8} closeHour={13} courts={courts} tier="PRO" selected={selected} onToggle={onToggle} />
     );
 
-    await user.click(screen.getByRole('button', { name: /Sân 1 11:00-12:00/ }));
+    await user.click(screen.getByRole('button', { name: /Sân 1, 11:00-12:00/ }));
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows OWNER to click ongoing slot (D-01) and booked slot for dispatch', async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    const onSelectBookedSlot = vi.fn();
+    const ownerCourts: CourtScheduleDto[] = [
+      {
+        courtId: 1,
+        courtName: 'Sân 1',
+        slots: [
+          { hour: 8, label: '08:00-09:00', status: 'PAST', isOngoing: true, price: 80000, isPeak: false },
+          { hour: 9, label: '09:00-10:00', status: 'BOOKED', dispatchSubStatus: 'WAITING_CHECKIN', price: 80000, isPeak: false },
+        ],
+      },
+    ];
+
+    render(
+      <SlotGrid
+        date="2026-12-20"
+        openHour={8}
+        closeHour={10}
+        courts={ownerCourts}
+        tier="REGULAR"
+        role="OWNER"
+        selected={[]}
+        onToggle={onToggle}
+        onSelectBookedSlot={onSelectBookedSlot}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /Sân 1, 08:00-09:00, Đang diễn ra/ }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: /Sân 1, 09:00-10:00, Đã đặt · Chờ nhận/ }));
+    expect(onSelectBookedSlot).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -176,6 +212,8 @@ describe('OrderCard & CheckInPassCard', () => {
       code: 'SH0001',
       status: 'CONFIRMED',
       totalAmount: 240000,
+      paidAmount: 240000,
+      refundedAmount: 0,
       createdAtUtc: '2026-12-08T10:00:00Z',
       firstDate: '2026-12-20',
       courtCount: 2,
@@ -188,8 +226,8 @@ describe('OrderCard & CheckInPassCard', () => {
       totalAmount: 240000,
       paidAmount: 240000,
       refundedAmount: 0,
-      checkInCode: '482913',
-      checkInQrContent: 'SPORTHUB-CHECKIN|SH0001|482913',
+      checkInCode: '084910',
+      checkInQrContent: 'SPORTHUB-CHECKIN|SH0001|084910',
       createdAtUtc: '2026-12-08T10:00:00Z',
       paidAtUtc: '2026-12-08T10:05:00Z',
       items: [],
@@ -203,12 +241,12 @@ describe('OrderCard & CheckInPassCard', () => {
     );
 
     expect(screen.getByText('#SH0001')).toBeInTheDocument();
-    expect(screen.getByTestId('checkin-code')).toHaveTextContent('482913');
+    expect(screen.getByTestId('checkin-code')).toHaveTextContent('084910');
   });
 });
 
-describe('HomePage Web UI (Thời Gian Cầu Lông)', () => {
-  it('renders hero banner, 4 quick actions, notice bar and filters articles by category', async () => {
+describe('HomePage Web UI (SportHub)', () => {
+  it('renders hero banner, booking card, notice bar and filters articles by category', async () => {
     const user = userEvent.setup();
     render(
       <AuthProvider>
@@ -219,13 +257,175 @@ describe('HomePage Web UI (Thời Gian Cầu Lông)', () => {
     );
 
     expect(screen.getByText(/Giữ trọn đam mê/i)).toBeInTheDocument();
-    expect(screen.getByText('Đặt sân')).toBeInTheDocument();
-    expect(screen.getByText('Đơn của tôi')).toBeInTheDocument();
-    expect(screen.getByText('Thẻ hội viên')).toBeInTheDocument();
-    expect(screen.getByText('CSKH trực tuyến')).toBeInTheDocument();
+    expect(screen.getByText(/TÌM & ĐẶT SÂN/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Hệ thống 6 Sân & Hoạt động tại Cơ sở/i)).not.toBeInTheDocument();
     expect(screen.getByText('Nhịp sống cầu lông')).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Cẩm nang trang bị' }));
     expect(screen.getByText(/Chọn mức căng cước phù hợp/i)).toBeInTheDocument();
+  });
+});
+
+
+import { Route, Routes } from 'react-router-dom';
+import { RequireAuth, RequireOwner } from '../auth/RequireAuth';
+import { AuthPage } from '../pages/AuthPage';
+import { standaloneMock } from '../api/standaloneMock';
+import { tokenStore } from '../api/client';
+
+describe('Bạn (B) Use Cases – Section 11 Verification (UC-01, UC-02, UC-06, UC-08, UC-14, UC-15)', () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('UC-01: rejects duplicate phone registration with E-SportHub-012', () => {
+    expect(() =>
+      standaloneMock.register({
+        fullName: 'Người Dùng Trùng',
+        phone: '0900000001',
+        email: 'newuser@sporthub.vn',
+        password: 'Password1',
+        confirmPassword: 'Password1',
+      })
+    ).toThrowError(expect.objectContaining({ code: 'E-SportHub-012' }));
+  });
+
+  it('UC-02: rejects wrong password login with E-SportHub-012', () => {
+    expect(() =>
+      standaloneMock.login({
+        username: '0900000001',
+        password: 'WrongPassword999',
+      })
+    ).toThrowError(expect.objectContaining({ code: 'E-SportHub-012' }));
+  });
+
+  it('UC-02: redirects unauthenticated guest from protected route to /login', async () => {
+    tokenStore.clear();
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/my-bookings']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Routes>
+            <Route path="/login" element={<AuthPage mode="login" />} />
+            <Route path="/my-bookings" element={<RequireAuth><div>Đơn của tôi</div></RequireAuth>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+
+    expect(await screen.findByText('Chào mừng trở lại!')).toBeInTheDocument();
+  });
+
+  it('UC-08: cancelling one court item keeps remaining courts CONFIRMED and preserves CheckInCode (BR-008, BR-012)', () => {
+    const auth = standaloneMock.login({ username: '0900000001', password: 'Khach@123' });
+    tokenStore.set(auth.accessToken);
+
+    const list = standaloneMock.listBookings('all');
+    const multiCourtOrder = list.find((o) => o.slotCount >= 2);
+    expect(multiCourtOrder).toBeDefined();
+
+    const detailBefore = standaloneMock.bookingDetail(multiCourtOrder!.id);
+    const firstActive = detailBefore.items.find((i) => i.status === 'CONFIRMED')!;
+    const res = standaloneMock.cancelBooking(detailBefore.id, firstActive.id);
+
+    expect(res.order.status).toBe('CONFIRMED');
+    expect(res.order.checkInCode).toBe(detailBefore.checkInCode);
+    expect(res.order.items.filter((i) => i.status === 'CONFIRMED').length).toBeGreaterThanOrEqual(1);
+    expect(res.order.items.filter((i) => i.status === 'CANCELLED_BY_USER').length).toBe(1);
+  });
+
+  it('UC-14 & UC-15: blocks CUSTOMER with E-SportHub-009, validates E-SportHub-014, and returns 3 revenue sources', async () => {
+    const customerAuth = standaloneMock.login({ username: '0900000001', password: 'Khach@123' });
+    tokenStore.set(customerAuth.accessToken);
+    expect(() => standaloneMock.ownerCourts()).toThrowError(expect.objectContaining({ code: 'E-SportHub-009' }));
+
+    const ownerAuth = standaloneMock.login({ username: '0900000099', password: 'Owner@123' });
+    tokenStore.set(ownerAuth.accessToken);
+
+    // E-SportHub-014: đơn giá không phải bội số của 1.000 VNĐ
+    expect(() =>
+      standaloneMock.updatePriceRules([
+        { id: 1, name: 'Giờ thường', startHour: 8, endHour: 17, isPeak: false, regularPrice: 80500, proPrice: 50000 },
+      ])
+    ).toThrowError(expect.objectContaining({ code: 'E-SportHub-014' }));
+
+    const updatedRules = standaloneMock.updatePriceRules([
+      { id: 1, name: 'Giờ thường', startHour: 8, endHour: 17, isPeak: false, regularPrice: 85000, proPrice: 55000 },
+      { id: 2, name: 'Giờ cao điểm', startHour: 17, endHour: 21, isPeak: true, regularPrice: 125000, proPrice: 85000 },
+    ]);
+    expect(updatedRules[0].regularPrice).toBe(85000);
+
+    const today = toIsoDate(new Date());
+    const report = standaloneMock.ownerRevenue(addDays(today, -7), addDays(today, 2));
+    expect(report.courtBreakdown).toHaveLength(6);
+    expect(report.completedBookingRevenue).toBeGreaterThan(0);
+    expect(report.retainedDepositRevenue).toBeGreaterThan(0);
+    expect(report.membershipRevenue).toBeGreaterThan(0);
+
+    // Kiểm tra RequireOwner tự chuyển CUSTOMER về màn mặc định /courts (file 05 mục 7)
+    tokenStore.set(customerAuth.accessToken);
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/owner/courts']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Routes>
+            <Route path="/owner/courts" element={<RequireOwner><div>Owner</div></RequireOwner>} />
+            <Route path="/courts" element={<div>Màn lịch sân mặc định</div>} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>
+    );
+    expect(await screen.findByText('Màn lịch sân mặc định')).toBeInTheDocument();
+  });
+
+  it('SlotGrid 14 khung giờ từng sân hỗ trợ OWNER (D-01, Chưa thu) và DatePicker dd/MM/yyyy', async () => {
+    const user = userEvent.setup();
+    const onToggle = vi.fn();
+    const courts2: CourtScheduleDto[] = [
+      {
+        courtId: 1,
+        courtName: 'Sân 1',
+        slots: [
+          { hour: 8, label: '08:00-09:00', status: 'PAST', isOngoing: true, price: 80000, isPeak: false },
+          { hour: 9, label: '09:00-10:00', status: 'AVAILABLE', price: 80000, isPeak: false },
+        ],
+      },
+      {
+        courtId: 2,
+        courtName: 'Sân 2',
+        slots: [
+          { hour: 8, label: '08:00-09:00', status: 'BOOKED', dispatchSubStatus: 'UNPAID', price: 80000, isPeak: false },
+          { hour: 9, label: '09:00-10:00', status: 'AVAILABLE', price: 80000, isPeak: false },
+        ],
+      },
+    ];
+
+    render(
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <SlotGrid
+          date="2026-12-20"
+          openHour={8}
+          closeHour={10}
+          courts={courts2}
+          tier="REGULAR"
+          role="OWNER"
+          selected={[]}
+          onToggle={onToggle}
+        />
+      </MemoryRouter>
+    );
+
+    // Chủ sân bấm được ô đang diễn ra (D-01) trên Sân 1
+    expect(screen.getByText('Đang diễn ra')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Sân 1, 08:00-09:00, Đang diễn ra/i }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
+    // Chuyển tab sang Sân 2 xem trạng thái Đã đặt · Chưa thu
+    await user.click(screen.getByRole('tab', { name: 'Sân 2' }));
+    expect(screen.getByText('Đã đặt · Chưa thu')).toBeInTheDocument();
+
+    // Kiểm tra DatePicker hiển thị rõ định dạng dd/MM/yyyy
+    const today = toIsoDate(new Date());
+    const [y, m, d] = today.split('-');
+    render(<DatePicker value={today} onChange={vi.fn()} />);
+    expect(screen.getByTestId('datepicker-formatted')).toHaveTextContent(`${d}/${m}/${y}`);
   });
 });

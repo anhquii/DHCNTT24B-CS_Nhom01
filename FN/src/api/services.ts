@@ -2,9 +2,16 @@ import { ApiError, request, tokenStore } from './client';
 import { standaloneMock } from './standaloneMock';
 import type {
   AuthResponse, BookingOrderDetailDto, BookingOrderSummaryDto, CancelResultDto, CourtDto, LoginRequest,
-  MembershipOrderDto, MembershipPlanDto, MembershipStatusDto, PriceRuleDto, RefundPreviewDto, RegisterRequest,
-  ScheduleDto, Tier, UserDto,
+  MembershipOrderDto, MembershipPlanDto, MembershipStatusDto, OwnerRevenueReportDto, PriceRuleDto, RefundPreviewDto, RegisterRequest,
+  ScheduleDto, SystemPricingConfigDto, Tier, UpdateCourtRequest, UpdatePriceRuleRequest, UserDto,
 } from './types';
+
+// In Vite development, use local mock data by default so the customer UI can
+// be built and previewed without starting the backend. Set VITE_STANDALONE=false
+// in .env.local when backend integration needs to be exercised locally.
+const useStandalone =
+  import.meta.env.VITE_STANDALONE === 'true' ||
+  (import.meta.env.VITE_STANDALONE !== 'false' && import.meta.env.DEV);
 
 function isBackendOffline(err: unknown): boolean {
   if (!(err instanceof ApiError)) return false;
@@ -14,6 +21,8 @@ function isBackendOffline(err: unknown): boolean {
 }
 
 async function withStandalone<T>(remote: () => Promise<T>, local: () => T): Promise<T> {
+  if (useStandalone) return local();
+
   // Nếu người dùng đang đăng nhập bằng phiên Standalone thì xử lý trực tiếp tại Frontend
   const tok = tokenStore.get();
   if (tok && tok.startsWith('standalone-token:')) {
@@ -125,5 +134,38 @@ export const bookingApi = {
     withStandalone(
       () => request<CancelResultDto>(`/my/bookings/${id}/cancel`, { method: 'POST', json: { reason } }),
       () => standaloneMock.cancelBooking(id)
+    ),
+};
+
+export const ownerApi = {
+  courts: () =>
+    withStandalone(
+      () => request<CourtDto[]>('/owner/courts'),
+      () => standaloneMock.ownerCourts()
+    ),
+  updateCourt: (id: number, body: UpdateCourtRequest) =>
+    withStandalone(
+      () => request<CourtDto>(`/owner/courts/${id}`, { method: 'PUT', json: body }),
+      () => standaloneMock.updateCourt(id, body)
+    ),
+  updatePriceRules: (rules: UpdatePriceRuleRequest[]) =>
+    withStandalone(
+      () => request<PriceRuleDto[]>('/owner/price-rules', { method: 'PUT', json: { rules } }),
+      () => standaloneMock.updatePriceRules(rules)
+    ),
+  pricingConfig: () =>
+    withStandalone(
+      () => request<SystemPricingConfigDto>('/owner/pricing-config'),
+      () => standaloneMock.pricingConfig()
+    ),
+  updatePricingConfig: (config: SystemPricingConfigDto) =>
+    withStandalone(
+      () => request<SystemPricingConfigDto>('/owner/pricing-config', { method: 'PUT', json: config }),
+      () => standaloneMock.updatePricingConfig(config)
+    ),
+  revenue: (fromDate: string, toDate: string) =>
+    withStandalone(
+      () => request<OwnerRevenueReportDto>(`/owner/revenue?from=${fromDate}&to=${toDate}`),
+      () => standaloneMock.ownerRevenue(fromDate, toDate)
     ),
 };
