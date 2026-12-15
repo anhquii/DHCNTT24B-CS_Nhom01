@@ -1,0 +1,54 @@
+# Chạy cả hệ thống: chép .env.example thành .env, rồi `docker compose up --build`
+# Web: http://localhost:3000 · Swagger: http://localhost:5080/swagger (cổng đổi được trong .env)
+name: sporthub
+
+services:
+  db:
+    image: postgres:17-alpine # cùng bản với Testcontainers
+    environment:
+      POSTGRES_DB: sporthub
+      POSTGRES_USER: ${POSTGRES_USER:?Thiếu POSTGRES_USER trong .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Thiếu POSTGRES_PASSWORD trong .env}
+    ports:
+      - "${DB_PORT:-5434}:5432" # để xem bằng pgAdmin
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d sporthub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: src/SportHub.Api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__SportHub: "Host=db;Port=5432;Database=sporthub;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      APPLY_MIGRATIONS: "true" # tự chạy migration lúc khởi động, chỉ bật trong Docker
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?Thiếu JWT_SIGNING_KEY trong .env}
+      Qr__SigningKey: ${QR_SIGNING_KEY:?Thiếu QR_SIGNING_KEY trong .env}
+      Owner__Phone: ${OWNER_PHONE:?Thiếu OWNER_PHONE trong .env}
+      Owner__Email: ${OWNER_EMAIL:?Thiếu OWNER_EMAIL trong .env}
+      Owner__Password: ${OWNER_PASSWORD:?Thiếu OWNER_PASSWORD trong .env}
+      Owner__FullName: ${OWNER_FULL_NAME:-Chủ sân}
+      Cors__WebOrigin: "http://localhost:${WEB_PORT:-3000}"
+    ports:
+      - "${API_PORT:-5080}:8080"
+    restart: unless-stopped
+
+  web:
+    build:
+      context: web
+    depends_on:
+      - api
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    restart: unless-stopped
+
+volumes:
+  db-data:

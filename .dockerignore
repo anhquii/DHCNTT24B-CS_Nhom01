@@ -1,0 +1,19 @@
+# Ngữ cảnh build của api là gốc repo: bỏ những thứ không cần để build nhanh, không lộ bí mật
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.git/
+.github/
+.claude/
+.vs/
+.vscode/
+docs/
+tests/
+web/
+graphify-out/
+*.md
+*.html
+*.svg
+.env
+.env.*
