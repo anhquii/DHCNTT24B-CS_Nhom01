@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SportHub.Application.Abstractions;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
+using SportHub.Infrastructure.Persistence.Repositories;
 using SportHub.Infrastructure.Services;
 
 namespace SportHub.Infrastructure;
@@ -41,7 +42,10 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IClock, SystemClock>();
-        // TODO(UC-01/02, B): đăng ký IAccountService, ITokenService, IRefreshTokenRepository
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         // TODO(UC-04/11, A): đăng ký IQrSigner
         return services;
     }
