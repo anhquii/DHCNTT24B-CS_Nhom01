@@ -2,8 +2,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SportHub.Application.Abstractions;
+using SportHub.Application.Events;
+using SportHub.Application.Features.Uc07MyBookings;
+using SportHub.Application.Features.Uc08CancelBooking;
+using SportHub.Domain.Events;
+using SportHub.Infrastructure.Events;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
+using SportHub.Infrastructure.Persistence.Repositories;
 using SportHub.Infrastructure.Services;
 
 namespace SportHub.Infrastructure;
@@ -41,6 +47,16 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IClock, SystemClock>();
+        // Observer: IEventPublisher + AuditLogHandler (phần B)
+        services.AddScoped<IEventPublisher, EventPublisher>();
+        services.AddScoped<IAuditLogWriter, EfAuditLogWriter>();
+        services.AddScoped<AuditLogHandler>();
+        services.AddScoped<IEventHandler<PaymentRecorded>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<ItemCancelled>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IMyBookingsReadRepository, MyBookingsReadRepository>();
+        services.AddScoped<ICancelBookingRepository, CancelBookingRepository>();
         // TODO(UC-01/02, B): đăng ký IAccountService, ITokenService, IRefreshTokenRepository
         // TODO(UC-04/11, A): đăng ký IQrSigner
         return services;

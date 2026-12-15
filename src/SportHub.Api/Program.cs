@@ -1,6 +1,8 @@
 using Microsoft.OpenApi;
 using SportHub.Api.Common;
 using SportHub.Api.Errors;
+using SportHub.Application.Features.Uc07MyBookings;
+using SportHub.Application.Features.Uc08CancelBooking;
 using SportHub.Infrastructure;
 using SportHub.Infrastructure.Persistence;
 
@@ -29,6 +31,8 @@ builder.Services.AddSwaggerGen(o =>
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<MyBookingsUseCase>();
+builder.Services.AddScoped<CancelBookingUseCase>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 // CORS: chỉ origin của web; AllowCredentials để cookie refresh token đi kèm (file 04 mục 7)
