@@ -5,8 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Gọi /api/... ở máy dev sẽ chuyển sang SportHub.Api (launchSettings: http://localhost:5159)
-    proxy: { '/api': 'http://localhost:5159' },
+    // Gọi /api/... ở máy dev sẽ chuyển sang SportHub.Api (launchSettings: http://localhost:5127)
+    proxy: { '/api': 'http://localhost:5127' },
   },
   test: {
     environment: 'node',
