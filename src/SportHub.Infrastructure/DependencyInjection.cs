@@ -3,6 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SportHub.Application.Abstractions;
 using SportHub.Application.Features.Uc03Schedule;
+using SportHub.Application.Events;
+using SportHub.Application.Features.Uc06ProMembership;
+using SportHub.Domain.Events;
+using SportHub.Infrastructure.Events;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
 using SportHub.Infrastructure.Persistence.Repositories;
@@ -48,6 +52,15 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<IScheduleReadRepository, ScheduleReadRepository>();
+        // Observer: IEventPublisher + AuditLogHandler (phần B)
+        services.AddScoped<IEventPublisher, EventPublisher>();
+        services.AddScoped<IAuditLogWriter, EfAuditLogWriter>();
+        services.AddScoped<AuditLogHandler>();
+        services.AddScoped<IEventHandler<PaymentRecorded>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<ItemCancelled>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
         // TODO(UC-04/11, A): đăng ký IQrSigner
         return services;
     }
