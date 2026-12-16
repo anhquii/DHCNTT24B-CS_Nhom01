@@ -197,7 +197,7 @@ export function SchedulePage() {
       {error && <Alert tone="error" title="Lỗi tải lịch">{error}</Alert>}
 
       {/* Thanh bảng giá theo khung giờ & hạng thẻ (UC-03) */}
-      {!loading && priceRules.length > 0 && (
+      {priceRules.length > 0 && (
         <section className="price-board-bar" aria-label="Bảng giá thuê sân cầu lông">
           <div className="price-board-summary">
             <div className="price-board-badge-group">
@@ -266,27 +266,29 @@ export function SchedulePage() {
         </section>
       )}
 
-      {loading ? (
+      {loading && !schedule ? (
         <Loading text="Đang tải lịch sân..." />
       ) : !schedule || schedule.courts.length === 0 ? (
         <EmptyState title="Chưa có dữ liệu sân" description="Vui lòng thử lại sau." />
       ) : (
-        <SlotGrid
-          date={schedule.date}
-          openHour={schedule.openHour}
-          closeHour={schedule.closeHour}
-          courts={schedule.courts}
-          tier={schedule.tier}
-          role={user?.role ?? 'CUSTOMER'}
-          selected={selected}
-          activeCourtId={activeCourtId}
-          onSelectCourt={setActiveCourtId}
-          selectionPanel={selectionPanel}
-          dateControl={dateControl}
-          onToggle={toggleSlot}
-          onRejected={(code, msg) => toast.show(`${msg} (${code})`, 'warning')}
-          periodFilter={periodFilter}
-        />
+        <div style={{ opacity: loading ? 0.65 : 1, transition: 'opacity 0.15s ease' }}>
+          <SlotGrid
+            date={schedule.date}
+            openHour={schedule.openHour}
+            closeHour={schedule.closeHour}
+            courts={schedule.courts}
+            tier={schedule.tier}
+            role={user?.role ?? 'CUSTOMER'}
+            selected={selected}
+            activeCourtId={activeCourtId}
+            onSelectCourt={setActiveCourtId}
+            selectionPanel={selectionPanel}
+            dateControl={dateControl}
+            onToggle={toggleSlot}
+            onRejected={(code, msg) => toast.show(`${msg} (${code})`, 'warning')}
+            periodFilter={periodFilter}
+          />
+        </div>
       )}
 
     </div>

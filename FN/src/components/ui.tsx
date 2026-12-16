@@ -138,7 +138,15 @@ export function DatePicker({ value, onChange, min, max, label = 'Chọn ngày' }
         <Button variant="ghost" className="datepicker-nav" aria-label="Ngày sau" disabled={!canNext} onClick={() => onChange(clamp(addDays(value, 1)))}>
           <CaretRight size={18} aria-hidden="true" />
         </Button>
-        {value !== today && <Button variant="secondary" className="datepicker-today" onClick={() => onChange(today)}>Hôm nay</Button>}
+        <Button
+          variant="secondary"
+          className="datepicker-today"
+          disabled={value === today}
+          style={{ visibility: value === today ? 'hidden' : 'visible' }}
+          onClick={() => onChange(today)}
+        >
+          Hôm nay
+        </Button>
       </div>
     </div>
   );
