@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SportHub.Application.Abstractions;
-using SportHub.Application.Features.Uc03Schedule;
 using SportHub.Application.Events;
+using SportHub.Application.Features.Uc03Schedule;
 using SportHub.Application.Features.Uc06ProMembership;
+using SportHub.Application.Features.Uc07MyBookings;
+using SportHub.Application.Features.Uc08CancelBooking;
 using SportHub.Domain.Events;
 using SportHub.Infrastructure.Events;
 using SportHub.Infrastructure.Identity;
@@ -61,6 +63,8 @@ public static class DependencyInjection
         services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
+        services.AddScoped<IMyBookingsReadRepository, MyBookingsReadRepository>();
+        services.AddScoped<ICancelBookingRepository, CancelBookingRepository>();
         // TODO(UC-04/11, A): đăng ký IQrSigner
         return services;
     }

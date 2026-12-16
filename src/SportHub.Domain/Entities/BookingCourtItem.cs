@@ -43,4 +43,22 @@ public class BookingCourtItem
 
     internal void AddSlot(DateOnly playDate, short slotHour, int appliedUnitPrice)
         => _slots.Add(new BookingSlot(Id, CourtId, playDate, slotHour, appliedUnitPrice));
+
+    /// <summary>Hủy hạng mục và chỉ giải phóng các ô giờ chưa bắt đầu (<c>SlotStartTime &gt; now</c>, BR-012).</summary>
+    internal void Cancel(ItemStatus targetStatus, int refundedAmount, DateTimeOffset now)
+    {
+        ItemStatus = targetStatus;
+        RefundedAmount = refundedAmount;
+        CancelledAt = now;
+
+        var vnOffset = TimeSpan.FromHours(7);
+        foreach (var slot in _slots)
+        {
+            var slotStartUtc = new DateTimeOffset(
+                slot.PlayDate.Year, slot.PlayDate.Month, slot.PlayDate.Day,
+                slot.SlotHour, 0, 0, vnOffset).ToUniversalTime();
+            if (slotStartUtc > now)
+                slot.Release();
+        }
+    }
 }
