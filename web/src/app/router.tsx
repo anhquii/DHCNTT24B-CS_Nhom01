@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage'
 import { RequireAuth, RequireOwner } from '../features/uc-01-02-dang-nhap/RequireAuth'
+import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage'
 import { AppLayout } from './AppLayout'
 import { PlaceholderPage } from './PlaceholderPage'
 import { routes } from './routes'
@@ -15,7 +16,7 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <Navigate to={routes.courtSchedule} replace /> },
-      { path: routes.courtSchedule, element: <PlaceholderPage title="Lịch sân" /> },
+      { path: routes.courtSchedule, element: <SchedulePage /> },
       {
         path: routes.myBookings,
         element: (
