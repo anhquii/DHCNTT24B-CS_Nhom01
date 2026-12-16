@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
-import { BOOKING_WINDOW_DAYS, clampIsoDate, formatDateShort, formatMoney, toIsoDate, addDays } from '../utils/format';
+import { BOOKING_WINDOW_DAYS, clampIsoDate, formatMoney, toIsoDate, addDays } from '../utils/format';
 
 // ===== Button =====
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -135,9 +135,6 @@ export function DatePicker({ value, onChange, min, max, label = 'Chọn ngày' }
           max={effectiveMax}
           onChange={(e) => e.target.value && onChange(clamp(e.target.value))}
         />
-        <span className="datepicker-vn-label" data-testid="datepicker-formatted">
-          {formatDateShort(value)}
-        </span>
         <Button variant="ghost" className="datepicker-nav" aria-label="Ngày sau" disabled={!canNext} onClick={() => onChange(clamp(addDays(value, 1)))}>
           <CaretRight size={18} aria-hidden="true" />
         </Button>
