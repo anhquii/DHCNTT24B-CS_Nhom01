@@ -204,22 +204,10 @@ export function AuthPage({ mode }: AuthPageProps) {
     if (apiError) setApiError(null);
   };
 
-  const fillDemo = (demoUser: string, demoPass: string) => {
-    setUsername(demoUser);
-    setPassword(demoPass);
-    setLoginErrors({});
-    setApiError(null);
-  };
-
   const redirectQuery = redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : '';
 
   return (
     <div className="sh-auth-viewport">
-      <Link to="/" className="sh-auth-home-back">
-        <span aria-hidden="true">←</span>
-        <span>Về trang chủ</span>
-      </Link>
-
       {/* Ảnh nền sân cầu lông toàn khung */}
       <div className="sh-arena-backdrop" aria-hidden="true">
         <img src="/images/dangnhap.png" alt="" className="sh-arena-photo" />
@@ -436,18 +424,6 @@ export function AuthPage({ mode }: AuthPageProps) {
                       Đăng ký ngay
                     </Link>
                   </p>
-
-                  <div className="sh-demo-pills" aria-label="Tài khoản kiểm thử nhanh">
-                    <button type="button" className="sh-demo-pill" onClick={() => fillDemo('0900000001', 'Khach@123')}>
-                      Khách Thường
-                    </button>
-                    <button type="button" className="sh-demo-pill" onClick={() => fillDemo('0900000002', 'Khach@123')}>
-                      Khách Pro
-                    </button>
-                    <button type="button" className="sh-demo-pill" onClick={() => fillDemo('0900000099', 'Owner@123')}>
-                      Chủ sân (Owner)
-                    </button>
-                  </div>
                 </>
               ) : (
                 <>

@@ -539,6 +539,14 @@
   padding-right: 12px;
 }
 
+.sh-auth-viewport input:focus,
+.sh-auth-viewport input:focus-visible,
+.sh-input-shell input:focus,
+.sh-input-shell input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 .sh-input-shell input.no-icon {
   padding-left: 12px;
 }
