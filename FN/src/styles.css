@@ -5006,6 +5006,66 @@ p {
   gap: 10px;
 }
 
+.topbar-user-name {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #0f172a;
+  text-decoration: none;
+  white-space: nowrap;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color 0.16s ease;
+}
+
+.topbar-user-name:hover {
+  color: var(--primary-text);
+}
+
+.topbar.topbar-transparent .topbar-user-name {
+  color: #ffffff;
+}
+
+.topbar.topbar-transparent .topbar-user-name:hover {
+  color: #86efac;
+}
+
+.topbar-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  background: rgba(254, 242, 242, 0.9);
+  color: #b91c1c;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.topbar-logout-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.topbar.topbar-transparent .topbar-logout-btn {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 42, 0.32);
+  color: #ffffff;
+}
+
+.topbar.topbar-transparent .topbar-logout-btn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
 .topbar-gold-btn {
   display: inline-flex;
   align-items: center;

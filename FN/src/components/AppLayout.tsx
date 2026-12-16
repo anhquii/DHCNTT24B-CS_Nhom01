@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { List, X } from '@phosphor-icons/react';
 import { useAuth } from '../auth/AuthContext';
+import { Modal } from './Feedback';
 import { IconArrowRight, IconCourtGrid, IconMapPin, IconUser } from './Icons';
 
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const { user, signOut } = useAuth();
@@ -18,10 +20,15 @@ export function AppLayout() {
     setAccountMenuOpen(false);
   };
 
-  const handleSignOut = () => {
+  const requestSignOut = () => {
     close();
+    setLogoutConfirmOpen(true);
+  };
+
+  const confirmSignOut = () => {
+    setLogoutConfirmOpen(false);
     signOut();
-    navigate('/');
+    navigate('/login', { replace: true });
   };
 
   const isHomePage = location.pathname === '/';
@@ -116,11 +123,7 @@ export function AppLayout() {
               </>
             )}
 
-            {user ? (
-              <NavLink to="/account" className="nav-link nav-link-mobile-only" onClick={close}>
-                Tài khoản ({user.fullName})
-              </NavLink>
-            ) : (
+            {!user && (
               <NavLink to="/login" className="nav-link nav-link-mobile-only" onClick={close}>
                 Đăng nhập / Đăng ký
               </NavLink>
@@ -130,14 +133,9 @@ export function AppLayout() {
           <div className="topbar-right">
             <div className="topbar-actions">
               {user ? (
-                <button
-                  type="button"
-                  className="topbar-gold-btn"
-                  onClick={handleSignOut}
-                >
-                  <span>Đăng xuất</span>
-                  <IconArrowRight width={16} height={16} />
-                </button>
+                <Link to="/account" className="topbar-user-name" onClick={close} title={user.fullName}>
+                  {user.fullName}
+                </Link>
               ) : (
                 <Link to="/login" className="topbar-gold-btn" onClick={close}>
                   <span>Đăng nhập</span>
@@ -199,7 +197,7 @@ export function AppLayout() {
                           type="button"
                           className="topbar-dropdown-item is-danger"
                           role="menuitem"
-                          onClick={handleSignOut}
+                          onClick={requestSignOut}
                         >
                           Đăng xuất
                         </button>
@@ -220,6 +218,16 @@ export function AppLayout() {
                   </div>
                 )}
               </div>
+
+              {user && (
+                <button
+                  type="button"
+                  className="topbar-logout-btn"
+                  onClick={requestSignOut}
+                >
+                  Đăng xuất
+                </button>
+              )}
             </div>
 
             <button
@@ -287,6 +295,24 @@ export function AppLayout() {
           <span>Đặt sân dễ dàng · Vung vợt hết mình</span>
         </div>
       </footer>
+
+      <Modal
+        open={logoutConfirmOpen}
+        title="Xác nhận đăng xuất"
+        onClose={() => setLogoutConfirmOpen(false)}
+        footer={
+          <>
+            <button type="button" className="btn btn-outline" onClick={() => setLogoutConfirmOpen(false)}>
+              Hủy
+            </button>
+            <button type="button" className="btn btn-danger" onClick={confirmSignOut}>
+              OK
+            </button>
+          </>
+        }
+      >
+        <p style={{ margin: 0 }}>Bạn có chắc chắn muốn đăng xuất?</p>
+      </Modal>
     </div>
   );
 }

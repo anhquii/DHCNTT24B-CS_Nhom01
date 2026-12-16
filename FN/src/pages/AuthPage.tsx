@@ -110,16 +110,12 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [forgotInput, setForgotInput] = useState<string>('');
   const [forgotError, setForgotError] = useState<string | undefined>(undefined);
 
-  const safeRedirectAfterAuth = (role: 'CUSTOMER' | 'OWNER') => {
+  const safeRedirectAfterAuth = () => {
     if (redirectParam && redirectParam.startsWith('/')) {
       navigate(redirectParam, { replace: true });
       return;
     }
-    if (role === 'OWNER') {
-      navigate('/owner/dispatch', { replace: true });
-    } else {
-      navigate('/courts', { replace: true });
-    }
+    navigate('/', { replace: true });
   };
 
   const focusFirstInvalid = (form: HTMLFormElement) => {
@@ -146,7 +142,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       else localStorage.removeItem(REMEMBER_KEY);
       signIn(res);
       toast.show(`Chào mừng ${res.user.fullName} quay trở lại!`, 'success');
-      safeRedirectAfterAuth(res.user.role);
+      safeRedirectAfterAuth();
     } catch (err) {
       if (err instanceof ApiError) {
         setApiError(`${err.message} (${err.code})`);
@@ -180,7 +176,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       const res = await authApi.register(payload);
       signIn(res);
       toast.show(`Đăng ký thành công! Xin chào ${res.user.fullName}.`, 'success');
-      safeRedirectAfterAuth(res.user.role);
+      safeRedirectAfterAuth();
     } catch (err) {
       if (err instanceof ApiError) {
         const msg = `${err.message} (${err.code})`;
