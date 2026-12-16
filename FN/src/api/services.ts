@@ -352,6 +352,18 @@ export const authApi = {
       async () => mapUser(await request<BackendAuthUserDto>('/auth/me')),
       () => standaloneMock.me()
     ),
+
+  forgotPassword: (email: string) =>
+    request<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      json: { email },
+    }),
+
+  resetPassword: (email: string, otp: string, newPassword: string) =>
+    request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      json: { email, otp, newPassword },
+    }),
 };
 
 export const scheduleApi = {

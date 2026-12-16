@@ -759,6 +759,19 @@
   max-width: 560px;
   padding: 0;
   border-radius: var(--radius-xl);
+  outline: none;
+  position: relative;
+  z-index: 121;
+}
+
+.modal.sh-forgot-modal:focus,
+.modal.sh-forgot-modal:focus-visible {
+  outline: none;
+}
+
+.sh-auth-viewport .modal-backdrop {
+  z-index: 120;
+}
   overflow: hidden;
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
@@ -853,8 +866,8 @@
 }
 
 .sh-forgot-input-wrap:focus-within {
-  border-color: var(--color-focus);
-  box-shadow: 0 0 0 2px var(--color-focus);
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
 }
 
 .sh-forgot-input-wrap.is-error {
