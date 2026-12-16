@@ -255,10 +255,6 @@ export function AuthPage({ mode }: AuthPageProps) {
         <polygon points="906,670 912,670 844,900 834,900" fill="url(#shSlashSub)" />
       </svg>
 
-      <svg className="sh-corner-sparkle" viewBox="0 0 32 32" width="24" height="24" fill="none" aria-hidden="true">
-        <path d="M16 2 C17.4 11.2 20.8 14.6 30 16 C20.8 17.4 17.4 20.8 16 30 C14.6 20.8 11.2 17.4 2 16 C11.2 14.6 14.6 11.2 16 2Z" fill="rgba(216, 232, 225, 0.52)" />
-      </svg>
-
       <main className="sh-auth-layout">
         {/* Cột trái */}
         <section className="sh-hero-col" aria-label="Giới thiệu SportHub">
