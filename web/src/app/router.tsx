@@ -5,6 +5,7 @@ import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage'
 import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage'
 import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage'
 import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage'
+import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerRevenuePage'
 import { AppLayout } from './AppLayout'
 import { PlaceholderPage } from './PlaceholderPage'
 import { routes } from './routes'
@@ -56,7 +57,7 @@ export const router = createBrowserRouter([
         path: routes.ownerReports,
         element: (
           <RequireOwner>
-            <PlaceholderPage title="Thống kê" />
+            <OwnerRevenuePage />
           </RequireOwner>
         ),
       },
