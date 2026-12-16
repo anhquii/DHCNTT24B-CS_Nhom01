@@ -3,6 +3,7 @@ import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage'
 import { RequireAuth, RequireOwner } from '../features/uc-01-02-dang-nhap/RequireAuth'
 import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage'
 import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage'
+import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage'
 import { AppLayout } from './AppLayout'
 import { PlaceholderPage } from './PlaceholderPage'
 import { routes } from './routes'
@@ -22,7 +23,7 @@ export const router = createBrowserRouter([
         path: routes.myBookings,
         element: (
           <RequireAuth>
-            <PlaceholderPage title="Lịch đặt của tôi" />
+            <MyBookingsPage />
           </RequireAuth>
         ),
       },
