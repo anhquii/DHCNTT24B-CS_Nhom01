@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SportHub.Application.Abstractions;
+using SportHub.Application.Features.Uc03Schedule;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
 using SportHub.Infrastructure.Persistence.Repositories;
@@ -46,6 +47,7 @@ public static class DependencyInjection
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
+        services.AddScoped<IScheduleReadRepository, ScheduleReadRepository>();
         // TODO(UC-04/11, A): đăng ký IQrSigner
         return services;
     }
