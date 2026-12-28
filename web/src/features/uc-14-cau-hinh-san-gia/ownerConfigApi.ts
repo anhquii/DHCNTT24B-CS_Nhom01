@@ -1,26 +1,26 @@
-import { apiFetch } from '../../lib/apiClient'
-import type { CourtDto, SystemPricingConfigDto, UpdateCourtRequest } from './types'
+import { request } from '../../lib/client';
+import { mapPricingToRules, type BackendPricingDto } from '../../lib/mappers';
+import type {
+  CourtDto,
+  PriceRuleDto,
+  SystemPricingConfigDto,
+  UpdateCourtRequest,
+  UpdatePriceRuleRequest,
+} from '../../lib/types';
 
 export const ownerConfigApi = {
-  courts(): Promise<CourtDto[]> {
-    return apiFetch<CourtDto[]>('/api/owner/courts')
+  courts: () => request<CourtDto[]>('/owner/courts'),
+
+  updateCourt: (id: number, body: UpdateCourtRequest) =>
+    request<CourtDto>(`/owner/courts/${id}`, { method: 'PUT', json: body }),
+
+  updatePriceRules: async (_rules: UpdatePriceRuleRequest[]): Promise<PriceRuleDto[]> => {
+    const cfg = await request<BackendPricingDto>('/owner/pricing-config');
+    return mapPricingToRules(cfg);
   },
 
-  updateCourt(id: number, body: UpdateCourtRequest): Promise<CourtDto> {
-    return apiFetch<CourtDto>(`/api/owner/courts/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(body),
-    })
-  },
+  pricingConfig: () => request<SystemPricingConfigDto>('/owner/pricing-config'),
 
-  pricingConfig(): Promise<SystemPricingConfigDto> {
-    return apiFetch<SystemPricingConfigDto>('/api/owner/pricing-config')
-  },
-
-  updatePricingConfig(config: SystemPricingConfigDto): Promise<SystemPricingConfigDto> {
-    return apiFetch<SystemPricingConfigDto>('/api/owner/pricing-config', {
-      method: 'PUT',
-      body: JSON.stringify(config),
-    })
-  },
-}
+  updatePricingConfig: (config: SystemPricingConfigDto) =>
+    request<SystemPricingConfigDto>('/owner/pricing-config', { method: 'PUT', json: config }),
+};
