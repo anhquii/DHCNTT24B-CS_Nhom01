@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportHub.Api.Common;
+using SportHub.Application.Features.Uc09OwnerSchedule;
 
 namespace SportHub.Api.Features.Uc09OwnerSchedule;
 
@@ -9,7 +10,14 @@ namespace SportHub.Api.Features.Uc09OwnerSchedule;
 [Route("api/owner/schedule")]
 public class OwnerScheduleController : ApiControllerBase
 {
-    /// <summary>Lưới 06 sân × 14 khung giờ của một ngày.</summary>
+    private readonly OwnerScheduleUseCase _schedule;
+
+    public OwnerScheduleController(OwnerScheduleUseCase schedule) => _schedule = schedule;
+
+    /// <summary>Lưới 06 sân × 14 khung giờ của một ngày; bỏ trống <c>date</c> là hôm nay.</summary>
     [HttpGet]
-    public IActionResult Get([FromQuery] DateOnly date) => NotImplementedYet();
+    [ProducesResponseType<OwnerScheduleGrid>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    public async Task<ActionResult<OwnerScheduleGrid>> Get([FromQuery] DateOnly? date, CancellationToken ct)
+        => await _schedule.GetAsync(date, ct);
 }

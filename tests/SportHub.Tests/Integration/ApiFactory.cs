@@ -1,5 +1,10 @@
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace SportHub.Tests.Integration;
 
@@ -14,6 +19,20 @@ public class ApiFactory : WebApplicationFactory<Program>
     private readonly string _connectionString;
 
     public ApiFactory(string connectionString) => _connectionString = connectionString;
+
+    /// <summary>Client đã đăng nhập với vai trò cho trước, không cần tạo tài khoản.</summary>
+    public HttpClient CreateClientAs(Guid userId, string role)
+    {
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = "SportHub", Audience = "SportHub.Web", Expires = DateTime.UtcNow.AddMinutes(5),
+            Subject = new ClaimsIdentity([new Claim("sub", userId.ToString()), new Claim("role", role)]),
+            SigningCredentials = new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestJwtKey)), SecurityAlgorithms.HmacSha256),
+        });
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
