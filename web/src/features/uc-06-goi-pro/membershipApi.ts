@@ -59,7 +59,7 @@ export const membershipApi = {
       ? Math.max(0, Math.ceil((new Date(st.proExpiresAt).getTime() - Date.now()) / 86_400_000))
       : 0;
     return {
-      tier: isPro ? 'PRO' : 'REGULAR',
+      tier: isPro ? 'PRO' : 'FREE',
       isPro,
       proExpiresAtUtc: st.proExpiresAt,
       remainingDays,

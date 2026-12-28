@@ -97,6 +97,23 @@ public class ProMembershipApiTests : IAsyncLifetime
             Assert.Equal("membership_order", audit.EntityName);
         }
 
+        // 2b. Bấm xác nhận lại cùng QrReference (idempotent) -> trả biên lai cũ, không thu 199.000đ lần 2
+        var dupConfirmRes = await _client.PostAsJsonAsync("/api/membership/pro/confirm",
+            new ConfirmProPaymentRequest(qr.QrReference));
+        Assert.Equal(HttpStatusCode.OK, dupConfirmRes.StatusCode);
+        var dupReceipt = await dupConfirmRes.Content.ReadFromJsonAsync<ProPurchaseReceiptDto>();
+        Assert.NotNull(dupReceipt);
+        Assert.Equal(receipt1.MembershipOrderId, dupReceipt!.MembershipOrderId);
+        Assert.Equal(receipt1.TransactionId, dupReceipt.TransactionId);
+        Assert.Equal(receipt1.NewExpiresAt, dupReceipt.NewExpiresAt, TimeSpan.FromMilliseconds(1));
+
+        // 2c. QrReference vượt quá 64 ký tự -> 400 E-SportHub-018
+        var tooLongRes = await _client.PostAsJsonAsync("/api/membership/pro/confirm",
+            new ConfirmProPaymentRequest(new string('A', 65)));
+        Assert.Equal(HttpStatusCode.BadRequest, tooLongRes.StatusCode);
+        using (var doc = JsonDocument.Parse(await tooLongRes.Content.ReadAsStringAsync()))
+            Assert.Equal(ErrorCodes.InvalidInput, doc.RootElement.GetProperty("code").GetString());
+
         // 3. Gia hạn khi còn hạn -> cộng dồn thêm 30 ngày (BR-005)
         var confirm2Res = await _client.PostAsJsonAsync("/api/membership/pro/confirm",
             new ConfirmProPaymentRequest("SPORTHUB-PRO-RENEW-01"));

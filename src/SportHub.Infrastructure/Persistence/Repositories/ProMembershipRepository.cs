@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SportHub.Application.Features.Uc06ProMembership;
 using SportHub.Domain.Entities;
+using SportHub.Domain.Enums;
 
 namespace SportHub.Infrastructure.Persistence.Repositories;
 
@@ -18,6 +19,23 @@ public class ProMembershipRepository : IProMembershipRepository
         => _db.UserProfiles
             .FromSqlInterpolated($"SELECT * FROM users WHERE id = {userId} FOR UPDATE")
             .SingleOrDefaultAsync(ct);
+
+    public Task<ProPurchaseReceiptDto?> FindReceiptByQrReferenceAsync(
+        Guid userId, string qrReference, CancellationToken ct = default)
+        => (from tx in _db.PaymentTransactions.AsNoTracking()
+            join order in _db.MembershipOrders.AsNoTracking()
+                on tx.MembershipOrderId equals order.Id
+            where order.UserId == userId
+                && tx.TxType == TransactionType.ProPurchase
+                && tx.QrReference == qrReference
+            select new ProPurchaseReceiptDto(
+                order.Id,
+                tx.Id,
+                order.AmountPaid,
+                tx.QrReference!,
+                order.PreviousExpiresAt,
+                order.NewExpiresAt))
+            .FirstOrDefaultAsync(ct);
 
     public Task<SystemPricingConfig> GetPricingConfigAsync(CancellationToken ct = default)
         => _db.SystemPricingConfigs.AsNoTracking().OrderBy(c => c.Id).FirstAsync(ct);

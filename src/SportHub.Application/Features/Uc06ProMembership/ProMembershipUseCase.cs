@@ -72,8 +72,8 @@ public class ProMembershipUseCase
         Guid userId, string qrReference, CancellationToken ct = default)
     {
         var cleanRef = qrReference?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(cleanRef) || cleanRef.Length > 100)
-            throw new DomainException(ErrorCodes.InvalidInput, "Mã tham chiếu QR không hợp lệ.");
+        if (string.IsNullOrWhiteSpace(cleanRef) || cleanRef.Length > 64)
+            throw new DomainException(ErrorCodes.InvalidInput, "Mã tham chiếu QR không hợp lệ (tối đa 64 ký tự).");
 
         var now = _clock.Now;
 
@@ -82,6 +82,15 @@ public class ProMembershipUseCase
         {
             var user = await _repo.FindUserForUpdateAsync(userId, ct)
                 ?? throw new DomainException(ErrorCodes.SessionExpired);
+
+            // Idempotency: sau khi khóa dòng users, nếu QrReference đã có chứng từ thì trả lại biên lai cũ
+            var existingReceipt = await _repo.FindReceiptByQrReferenceAsync(userId, cleanRef, ct);
+            if (existingReceipt is not null)
+            {
+                await _uow.CommitAsync(ct);
+                return existingReceipt;
+            }
+
             var pricing = await _repo.GetPricingConfigAsync(ct);
 
             var (previousExpiresAt, newExpiresAt) = user.ExtendPro(now, pricing.ProDurationDays);

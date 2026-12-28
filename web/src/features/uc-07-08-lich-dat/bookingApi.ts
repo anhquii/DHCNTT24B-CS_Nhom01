@@ -11,6 +11,14 @@ import type {
 
 export type BookingFilter = 'all' | 'upcoming' | 'history';
 
+export interface PagedBookingsDto {
+  items: BookingOrderSummaryDto[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
 interface BackendBookingItemDto {
   id: string;
   courtId: number;
@@ -101,8 +109,10 @@ function mapBookingDetail(raw: BackendBookingSummaryDto): BookingOrderDetailDto 
 }
 
 export const bookingApi = {
-  list: async (filter: BookingFilter = 'all'): Promise<BookingOrderSummaryDto[]> => {
-    const paged = await request<BackendPagedResult<BackendBookingSummaryDto>>('/bookings/me?page=1&pageSize=50');
+  list: async (filter: BookingFilter = 'all', page = 1, pageSize = 10): Promise<PagedBookingsDto> => {
+    const paged = await request<BackendPagedResult<BackendBookingSummaryDto>>(
+      `/bookings/me?page=${page}&pageSize=${pageSize}`
+    );
     const all: BookingOrderSummaryDto[] = paged.items.map((o) => ({
       id: o.id,
       code: o.checkInCode || o.id.slice(0, 8).toUpperCase(),
@@ -115,13 +125,19 @@ export const bookingApi = {
       courtCount: new Set(o.items.map((i) => i.courtId)).size,
       slotCount: o.items.reduce((sum, i) => sum + i.slots.length, 0),
     }));
-    if (filter === 'upcoming') {
-      return all.filter((o) => o.status === 'CONFIRMED' || o.status === 'CHECKED_IN');
-    }
-    if (filter === 'history') {
-      return all.filter((o) => o.status !== 'CONFIRMED' && o.status !== 'CHECKED_IN');
-    }
-    return all;
+    const items =
+      filter === 'upcoming'
+        ? all.filter((o) => o.status === 'CONFIRMED' || o.status === 'CHECKED_IN')
+        : filter === 'history'
+          ? all.filter((o) => o.status !== 'CONFIRMED' && o.status !== 'CHECKED_IN')
+          : all;
+    return {
+      items,
+      page: paged.page,
+      pageSize: paged.pageSize,
+      totalCount: paged.totalCount,
+      totalPages: Math.max(1, Math.ceil(paged.totalCount / paged.pageSize)),
+    };
   },
 
   detail: async (id: string): Promise<BookingOrderDetailDto> =>

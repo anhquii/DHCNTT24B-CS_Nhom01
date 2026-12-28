@@ -39,7 +39,7 @@ public class CancelBookingUseCase
     public async Task<CancelPreviewDto> PreviewCancelAsync(
         Guid userId, Guid orderId, Guid? itemId = null, CancellationToken ct = default)
     {
-        var order = await _repo.FindOrderForUpdateAsync(orderId, ct)
+        var order = await _repo.FindOrderReadOnlyAsync(orderId, ct)
             ?? throw new DomainException(ErrorCodes.CheckInCodeNotFound);
 
         if (order.UserId != userId)

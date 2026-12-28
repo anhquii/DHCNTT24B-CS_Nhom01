@@ -6,8 +6,6 @@ import {
   Eye,
   EyeSlash,
   Lock,
-  LockSimple,
-  PaperPlaneTilt,
   Phone,
   Racquet,
   User,
@@ -16,8 +14,7 @@ import { ApiError } from '../../lib/client';
 import { authApi } from './authApi';
 import type { RegisterRequest } from '../../lib/types';
 import { useAuth } from '../../auth/AuthContext';
-import { Modal, useToast } from '../../shared/Feedback';
-import { Button } from '../../shared/ui';
+import { useToast } from '../../shared/Feedback';
 import {
   normalizePhone,
   validateLogin,
@@ -106,85 +103,6 @@ export function AuthPage({ mode }: AuthPageProps) {
 
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [forgotOpen, setForgotOpen] = useState<boolean>(false);
-  const [forgotStep, setForgotStep] = useState<'email' | 'reset'>('email');
-  const [forgotInput, setForgotInput] = useState<string>('');
-  const [forgotOtp, setForgotOtp] = useState<string>('');
-  const [forgotNewPass, setForgotNewPass] = useState<string>('');
-  const [forgotConfirmPass, setForgotConfirmPass] = useState<string>('');
-  const [forgotLoading, setForgotLoading] = useState<boolean>(false);
-  const [forgotError, setForgotError] = useState<string | undefined>(undefined);
-
-  const openForgotModal = () => {
-    setForgotStep('email');
-    setForgotInput(username.includes('@') ? username.trim() : '');
-    setForgotOtp('');
-    setForgotNewPass('');
-    setForgotConfirmPass('');
-    setForgotError(undefined);
-    setForgotOpen(true);
-  };
-
-  const handleSendForgotOtp = async () => {
-    const email = forgotInput.trim();
-    if (!email) {
-      setForgotError('Vui lòng nhập địa chỉ email.');
-      return;
-    }
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      setForgotError('Địa chỉ email không đúng định dạng.');
-      return;
-    }
-    setForgotLoading(true);
-    setForgotError(undefined);
-    try {
-      const res = await authApi.forgotPassword(email);
-      toast.show(res.message || `Đã gửi mã OTP tới ${email}.`, 'success');
-      setForgotStep('reset');
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setForgotError(err.message);
-      } else {
-        setForgotError('Không gửi được email OTP. Vui lòng kiểm tra Backend đã chạy chưa.');
-      }
-    } finally {
-      setForgotLoading(false);
-    }
-  };
-
-  const handleResetPassword = async () => {
-    const email = forgotInput.trim();
-    const otp = forgotOtp.trim();
-    if (!/^\d{6}$/.test(otp)) {
-      setForgotError('Vui lòng nhập đúng mã OTP gồm 6 chữ số.');
-      return;
-    }
-    if (forgotNewPass.length < 8 || !/[a-zA-Z]/.test(forgotNewPass) || !/\d/.test(forgotNewPass)) {
-      setForgotError('Mật khẩu mới phải từ 8 ký tự, gồm ít nhất 1 chữ cái và 1 chữ số.');
-      return;
-    }
-    if (forgotNewPass !== forgotConfirmPass) {
-      setForgotError('Mật khẩu xác nhận không khớp.');
-      return;
-    }
-    setForgotLoading(true);
-    setForgotError(undefined);
-    try {
-      const res = await authApi.resetPassword(email, otp, forgotNewPass);
-      toast.show(res.message || 'Đặt lại mật khẩu thành công!', 'success');
-      setUsername(email);
-      setPassword('');
-      setForgotOpen(false);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setForgotError(err.message);
-      } else {
-        setForgotError('Không thể đặt lại mật khẩu lúc này. Vui lòng thử lại.');
-      }
-    } finally {
-      setForgotLoading(false);
-    }
-  };
 
   const focusFirstInvalid = (form: HTMLFormElement) => {
     window.setTimeout(() => {
@@ -252,10 +170,8 @@ export function AuthPage({ mode }: AuthPageProps) {
       if (err instanceof ApiError) {
         const msg = `${err.message} (${err.code})`;
         setApiError(msg);
-        if (err.code === 'E-SportHub-012') {
-          setRegErrors((prev) => ({ ...prev, phone: msg }));
-        } else if (err.code === 'E-SportHub-014') {
-          setRegErrors((prev) => ({ ...prev, email: msg }));
+        if (err.code === 'E-SportHub-015') {
+          setRegErrors((prev) => ({ ...prev, phone: msg, email: msg }));
         }
       } else {
         setApiError('Đăng ký tài khoản thất bại.');
@@ -417,13 +333,6 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <div className="sh-field">
                       <div className="sh-label-row">
                         <label htmlFor="sh-login-pass">Mật khẩu</label>
-                        <button
-                          type="button"
-                          className="sh-forgot-btn"
-                          onClick={openForgotModal}
-                        >
-                          Quên mật khẩu?
-                        </button>
                       </div>
                       <div className={`sh-input-shell ${loginErrors.password ? 'has-error' : ''}`}>
                         <span className="sh-input-icon"><IconLockField /></span>
@@ -623,158 +532,6 @@ export function AuthPage({ mode }: AuthPageProps) {
           </div>
         </section>
       </main>
-
-      <Modal
-        open={forgotOpen}
-        title={forgotStep === 'email' ? 'Khôi phục mật khẩu' : 'Nhập mã OTP & Mật khẩu mới'}
-        subtitle={
-          forgotStep === 'email'
-            ? 'Nhập email đã đăng ký để nhận mã OTP 6 chữ số từ SportHub.'
-            : `Mã OTP 6 chữ số đã được gửi tới ${forgotInput.trim()}.`
-        }
-        icon={<PaperPlaneTilt size={20} weight="regular" aria-hidden="true" />}
-        className="sh-forgot-modal"
-        onClose={() => !forgotLoading && setForgotOpen(false)}
-        footer={
-          forgotStep === 'email' ? (
-            <>
-              <Button variant="secondary" className="sh-forgot-close-btn" disabled={forgotLoading} onClick={() => setForgotOpen(false)}>
-                Đóng
-              </Button>
-              <Button
-                className="sh-forgot-submit-btn"
-                loading={forgotLoading}
-                onClick={() => void handleSendForgotOtp()}
-              >
-                <PaperPlaneTilt size={18} weight="regular" aria-hidden="true" />
-                <span>Gửi mã OTP</span>
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                className="sh-forgot-close-btn"
-                disabled={forgotLoading}
-                onClick={() => {
-                  setForgotStep('email');
-                  setForgotError(undefined);
-                }}
-              >
-                Quay lại
-              </Button>
-              <Button
-                className="sh-forgot-submit-btn"
-                loading={forgotLoading}
-                onClick={() => void handleResetPassword()}
-              >
-                <span>Đặt lại mật khẩu</span>
-              </Button>
-            </>
-          )
-        }
-      >
-        <div className="sh-forgot-body">
-          {forgotStep === 'email' ? (
-            <>
-              <label htmlFor="sh-forgot-email" className="sh-forgot-label">
-                Địa chỉ Email <span className="sh-required-star" aria-hidden="true">*</span>
-              </label>
-              <div className={`sh-forgot-input-wrap ${forgotError ? 'is-error' : ''}`}>
-                <span className="sh-forgot-input-icon" aria-hidden="true">
-                  <Envelope size={20} weight="regular" />
-                </span>
-                <input
-                  id="sh-forgot-email"
-                  type="email"
-                  value={forgotInput}
-                  disabled={forgotLoading}
-                  aria-invalid={!!forgotError}
-                  onChange={(e) => {
-                    setForgotInput(e.target.value);
-                    if (forgotError) setForgotError(undefined);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleSendForgotOtp();
-                    }
-                  }}
-                  placeholder="Nhập email đã đăng ký (vd: khach@gmail.com)"
-                />
-              </div>
-              {forgotError && <small className="error-text">{forgotError}</small>}
-              <p className="sh-forgot-note">
-                <LockSimple size={16} weight="regular" aria-hidden="true" />
-                <span>Mã OTP có hiệu lực trong 10 phút. Vui lòng kiểm tra cả mục Spam nếu chưa thấy thư.</span>
-              </p>
-            </>
-          ) : (
-            <>
-              <label htmlFor="sh-forgot-otp" className="sh-forgot-label">
-                Mã OTP (6 chữ số) <span className="sh-required-star" aria-hidden="true">*</span>
-              </label>
-              <div className={`sh-forgot-input-wrap ${forgotError ? 'is-error' : ''}`}>
-                <input
-                  id="sh-forgot-otp"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={forgotOtp}
-                  disabled={forgotLoading}
-                  onChange={(e) => {
-                    setForgotOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
-                    if (forgotError) setForgotError(undefined);
-                  }}
-                  placeholder="Nhập 6 chữ số OTP từ Gmail"
-                />
-              </div>
-
-              <label htmlFor="sh-forgot-newpass" className="sh-forgot-label">
-                Mật khẩu mới <span className="sh-required-star" aria-hidden="true">*</span>
-              </label>
-              <div className="sh-forgot-input-wrap">
-                <input
-                  id="sh-forgot-newpass"
-                  type="password"
-                  value={forgotNewPass}
-                  disabled={forgotLoading}
-                  onChange={(e) => {
-                    setForgotNewPass(e.target.value);
-                    if (forgotError) setForgotError(undefined);
-                  }}
-                  placeholder="Từ 8 ký tự, gồm chữ cái và chữ số"
-                />
-              </div>
-
-              <label htmlFor="sh-forgot-confirmpass" className="sh-forgot-label">
-                Xác nhận mật khẩu mới <span className="sh-required-star" aria-hidden="true">*</span>
-              </label>
-              <div className="sh-forgot-input-wrap">
-                <input
-                  id="sh-forgot-confirmpass"
-                  type="password"
-                  value={forgotConfirmPass}
-                  disabled={forgotLoading}
-                  onChange={(e) => {
-                    setForgotConfirmPass(e.target.value);
-                    if (forgotError) setForgotError(undefined);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      void handleResetPassword();
-                    }
-                  }}
-                  placeholder="Nhập lại mật khẩu mới"
-                />
-              </div>
-
-              {forgotError && <small className="error-text">{forgotError}</small>}
-            </>
-          )}
-        </div>
-      </Modal>
     </div>
   );
 }

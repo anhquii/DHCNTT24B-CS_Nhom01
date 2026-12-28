@@ -52,5 +52,5 @@ public class MembershipController : ApiControllerBase
 
 public sealed record ConfirmProPaymentRequest(
     [Required(ErrorMessage = "Vui lòng cung cấp mã tham chiếu QR.")]
-    [MaxLength(100, ErrorMessage = "Mã tham chiếu QR tối đa 100 ký tự.")]
+    [MaxLength(64, ErrorMessage = "Mã tham chiếu QR tối đa 64 ký tự.")]
     string QrReference);

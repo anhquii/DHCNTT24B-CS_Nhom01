@@ -132,7 +132,7 @@ export function SlotGrid({
 
     const isSelected = selectedSet.has(slotKey(court.courtId, slot.hour));
     // BR-006: chỉ áp dụng chống đặt xen kẽ cho Khách hàng Gói Thường
-    if (role === 'CUSTOMER' && tier === 'REGULAR') {
+    if (role === 'CUSTOMER' && tier === 'FREE') {
       const next = isSelected
         ? selected.filter((s) => slotKey(s.courtId, s.hour) !== slotKey(court.courtId, slot.hour))
         : [...selected, item];
