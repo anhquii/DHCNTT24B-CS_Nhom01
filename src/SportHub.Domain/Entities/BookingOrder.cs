@@ -133,6 +133,31 @@ public class BookingOrder
         QrPayload = qrPayload;
     }
 
+    /// <summary>
+    /// Các sân nhận được ngay lúc này (FR-011). Không có sân nào thì báo rõ lý do: không còn sân chờ nhận,
+    /// tất cả còn sớm, hoặc đã quá hạn.
+    /// </summary>
+    public IReadOnlyList<BookingCourtItem> ItemsReadyForCheckIn(DateTimeOffset now)
+    {
+        var waiting = _items.Where(i => i.ItemStatus == ItemStatus.Confirmed).ToList();
+        if (waiting.Count == 0) throw new DomainException(ErrorCodes.CheckInCodeNotFound);
+
+        var ready = waiting.Where(i => i.CanCheckIn(now)).ToList();
+        if (ready.Count > 0) return ready;
+        throw new DomainException(waiting.All(i => i.IsTooEarlyToCheckIn(now))
+            ? ErrorCodes.CheckInTooEarly
+            : ErrorCodes.CheckInExpired);
+    }
+
+    /// <summary>Nhận đồng loạt mọi sân đủ điều kiện, trả về các sân vừa nhận (BR-009).</summary>
+    public IReadOnlyList<BookingCourtItem> CheckIn(DateTimeOffset now)
+    {
+        var ready = ItemsReadyForCheckIn(now);
+        foreach (var item in ready)
+            item.CheckIn(now);
+        return ready;
+    }
+
     /// <summary>Mã nhận sân: chữ số đầu là số sân, là 0 khi đơn từ 02 sân, sau đó 05 chữ số (BR-008).</summary>
     public static string BuildCheckInCode(IReadOnlyCollection<int> courtNumbers, int suffix)
         => $"{(courtNumbers.Count == 1 ? courtNumbers.First() : 0)}{suffix:D5}";

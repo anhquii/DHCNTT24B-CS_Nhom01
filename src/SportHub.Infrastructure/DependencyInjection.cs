@@ -7,6 +7,7 @@ using SportHub.Application.Features.Uc04BookOnline;
 using SportHub.Application.Features.Uc05QrPayment;
 using SportHub.Application.Features.Uc09OwnerSchedule;
 using SportHub.Application.Features.Uc10WalkInBooking;
+using SportHub.Application.Features.Uc11CheckIn;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
 using SportHub.Infrastructure.Persistence.Repositories;
@@ -64,6 +65,8 @@ public static class DependencyInjection
         services.AddScoped<IOwnerScheduleRepository, OwnerScheduleRepository>();
         services.AddScoped<OwnerScheduleUseCase>();
         services.AddScoped<WalkInBookingUseCase>();
+        services.AddScoped<ICheckInRepository, CheckInRepository>();
+        services.AddScoped<CheckInUseCase>();
         return services;
     }
 }
