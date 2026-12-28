@@ -48,42 +48,6 @@ function mapPricingToPlans(p: BackendPricingDto): MembershipPlanDto[] {
 
 const sessionProOrders = new Map<string, MembershipOrderDto>();
 
-interface BackendPricingDto {
-  normalPricePro: number
-  peakPricePro: number
-  proPlanPrice: number
-  proDurationDays: number
-}
-
-interface BackendProStatusDto {
-  currentTier: string
-  proExpiresAt: string | null
-  proPlanPrice: number
-  proDurationDays: number
-  normalPricePro: number
-  peakPricePro: number
-}
-
-interface BackendProQrDto {
-  qrReference: string
-  amount: number
-  durationDays: number
-  qrPayload: string
-  createdAt: string
-}
-
-interface BackendProReceiptDto {
-  membershipOrderId: string
-  transactionId: string
-  amountPaid: number
-  qrReference: string
-  previousExpiresAt: string | null
-  newExpiresAt: string
-}
-
-// Lưu tạm danh sách đơn Gói Pro vừa tạo trong phiên để đồng bộ với luồng QR của Backend (/api/membership/pro/*)
-const sessionProOrders = new Map<string, MembershipOrderDto>()
-
 export const membershipApi = {
   plans: async (): Promise<MembershipPlanDto[]> =>
     mapPricingToPlans(await request<BackendPricingDto>('/pricing')),
