@@ -8,10 +8,63 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  api:
+    name: API Build, Test & Coverage
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # TẠM THỜI: chưa có mã nguồn. Khi có solution, thay bằng build + test (docs/04 mục 8)
-      - name: Placeholder
-        run: echo "Chưa có mã nguồn, CI sẽ build và test khi có solution"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore dependencies
+        run: dotnet restore SportHub.slnx
+
+      - name: Build solution
+        run: dotnet build SportHub.slnx --configuration Release --no-restore
+
+      - name: Run tests with coverage
+        run: >-
+          dotnet test SportHub.slnx
+          --configuration Release
+          --no-build
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-coverage
+          path: ./TestResults/**/coverage.cobertura.xml
+          if-no-files-found: ignore
+
+  web:
+    name: Web Lint, Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
