@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
-import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage';
+import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPage';
+import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -31,7 +32,7 @@ export const router = createBrowserRouter([
         path: routes.myBookings,
         element: (
           <RequireAuth>
-            <PlaceholderPage title="Lịch đặt của tôi (UC-07)" />
+            <MyBookingsPage />
           </RequireAuth>
         ),
       },
@@ -39,7 +40,7 @@ export const router = createBrowserRouter([
         path: routes.bookingDetail,
         element: (
           <RequireAuth>
-            <PlaceholderPage title="Chi tiết đơn đặt sân (UC-07/08)" />
+            <BookingDetailPage />
           </RequireAuth>
         ),
       },
