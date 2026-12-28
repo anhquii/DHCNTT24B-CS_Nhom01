@@ -1,34 +1,57 @@
-import { apiFetch, setAccessToken } from '../../lib/apiClient'
-import type { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from './types'
+import { request } from '../../lib/client';
+import { mapUser, type BackendAuthUserDto } from '../../lib/mappers';
+import type { AuthResponse, LoginRequest, RegisterRequest } from '../../lib/types';
+
+interface BackendAuthResponse {
+  accessToken: string;
+  expiresAt: string;
+  user: BackendAuthUserDto;
+}
 
 export const authApi = {
-  async login(body: LoginRequest): Promise<AuthResponse> {
-    const res = await apiFetch<AuthResponse>('/api/auth/login', {
+  register: async (body: RegisterRequest): Promise<AuthResponse> => {
+    const res = await request<BackendAuthResponse>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify(body),
-    })
-    setAccessToken(res.accessToken)
-    return res
+      json: {
+        fullName: body.fullName,
+        phone: body.phone,
+        email: body.email,
+        password: body.password,
+      },
+    });
+    return {
+      accessToken: res.accessToken,
+      expiresAtUtc: res.expiresAt,
+      user: mapUser(res.user),
+    };
   },
 
-  async register(body: RegisterRequest): Promise<AuthResponse> {
-    const res = await apiFetch<AuthResponse>('/api/auth/register', {
+  login: async (body: LoginRequest): Promise<AuthResponse> => {
+    const res = await request<BackendAuthResponse>('/auth/login', {
       method: 'POST',
-      body: JSON.stringify(body),
-    })
-    setAccessToken(res.accessToken)
-    return res
+      json: {
+        identifier: body.username,
+        password: body.password,
+      },
+    });
+    return {
+      accessToken: res.accessToken,
+      expiresAtUtc: res.expiresAt,
+      user: mapUser(res.user),
+    };
   },
 
-  me(): Promise<AuthUser> {
-    return apiFetch<AuthUser>('/api/auth/me')
-  },
+  me: async () => mapUser(await request<BackendAuthUserDto>('/auth/me')),
 
-  async logout(): Promise<void> {
-    try {
-      await apiFetch<void>('/api/auth/logout', { method: 'POST' })
-    } finally {
-      setAccessToken(null)
-    }
-  },
-}
+  forgotPassword: (email: string) =>
+    request<{ message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      json: { email },
+    }),
+
+  resetPassword: (email: string, otp: string, newPassword: string) =>
+    request<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      json: { email, otp, newPassword },
+    }),
+};

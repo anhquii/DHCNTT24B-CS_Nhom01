@@ -513,6 +513,11 @@
   box-shadow: 0 0 0 3px rgba(16, 230, 118, 0.14);
 }
 
+.sh-input-shell:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus, #1d4ed8);
+  outline-offset: 2px;
+}
+
 .sh-input-shell.has-error {
   border-color: rgba(248, 113, 113, 0.78);
   background: rgba(239, 68, 68, 0.08);
@@ -539,9 +544,12 @@
   padding-right: 12px;
 }
 
+.sh-auth-viewport input:focus,
+.sh-auth-viewport input:focus-visible,
 .sh-input-shell input:focus,
 .sh-input-shell input:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 .sh-input-shell input.no-icon {
@@ -550,6 +558,19 @@
 
 .sh-input-shell input::placeholder {
   color: rgba(186, 204, 197, 0.48);
+}
+
+/* Chặn Chrome/Edge autofill tô nền trắng bên trong ô nhập tối màu */
+.sh-input-shell input:-webkit-autofill,
+.sh-input-shell input:-webkit-autofill:hover,
+.sh-input-shell input:-webkit-autofill:focus,
+.sh-input-shell input:-webkit-autofill:active {
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  background-color: transparent !important;
+  transition: background-color 999999s ease-in-out 0s;
 }
 
 .sh-eye-btn {
@@ -756,9 +777,21 @@
   max-width: 560px;
   padding: 0;
   border-radius: var(--radius-xl);
+  outline: none;
+  position: relative;
+  z-index: 121;
   overflow: hidden;
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
+}
+
+.modal.sh-forgot-modal:focus,
+.modal.sh-forgot-modal:focus-visible {
+  outline: none;
+}
+
+.sh-auth-viewport .modal-backdrop {
+  z-index: 120;
 }
 
 .modal.sh-forgot-modal .modal-header {
@@ -850,8 +883,8 @@
 }
 
 .sh-forgot-input-wrap:focus-within {
-  border-color: var(--color-focus);
-  box-shadow: 0 0 0 2px var(--color-focus);
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
 }
 
 .sh-forgot-input-wrap.is-error {
@@ -920,104 +953,4 @@
   gap: var(--space-2);
   padding: 0 var(--space-5);
   border-radius: var(--radius-lg);
-}
-
-/* ===== Token-based notice & modal for web/ scaffold ===== */
-.sh-alert-success {
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-primary-soft);
-  color: var(--color-primary-hover);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  margin-bottom: var(--space-3);
-}
-
-.sh-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: rgb(17 24 39 / 0.65);
-}
-
-.sh-modal-panel {
-  width: min(460px, 100%);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-5);
-}
-
-.sh-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.sh-modal-header h3 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--font-size-lg);
-}
-
-.sh-modal-header p {
-  margin: 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-.sh-modal-close {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border-radius: var(--radius-md);
-  padding: var(--space-1);
-  cursor: pointer;
-}
-
-.sh-forgot-error {
-  display: block;
-  margin-top: var(--space-1);
-  color: var(--color-danger);
-  font-size: var(--font-size-sm);
-}
-
-.sh-modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.sh-modal-btn-secondary {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}
-
-.sh-modal-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: background-color var(--motion-fast);
-}
-
-.sh-modal-btn-primary:hover {
-  background: var(--color-primary-hover);
 }

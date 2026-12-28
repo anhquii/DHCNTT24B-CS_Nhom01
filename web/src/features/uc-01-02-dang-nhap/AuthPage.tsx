@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle,
   Envelope,
@@ -11,20 +11,52 @@ import {
   Phone,
   Racquet,
   User,
-  X,
-} from '@phosphor-icons/react'
-import { routes, type Role } from '../../app/routes'
-import { ApiError } from '../../lib/apiClient'
-import { authApi } from './authApi'
-import { useAuth } from './authContext'
-import type { RegisterRequest } from './types'
+} from '@phosphor-icons/react';
+import { ApiError } from '../../lib/client';
+import { authApi } from './authApi';
+import type { RegisterRequest } from '../../lib/types';
+import { useAuth } from '../../auth/AuthContext';
+import { Modal, useToast } from '../../shared/Feedback';
+import { Button } from '../../shared/ui';
 import {
   normalizePhone,
   validateLogin,
   validateRegister,
   type FieldErrors,
-} from './validation'
-import './AuthPage.css'
+} from './validation';
+import './authArena.css';
+
+function IconShuttle({ width, height }: { width?: number; height?: number }) {
+  return <Racquet size={width ?? height ?? 22} weight="regular" aria-hidden="true" />;
+}
+
+function IconCheckCircle({ width, height }: { width?: number; height?: number }) {
+  return <CheckCircle size={width ?? height ?? 20} weight="regular" aria-hidden="true" />;
+}
+
+function IconUserField() {
+  return <User size={17} weight="regular" aria-hidden="true" />;
+}
+
+function IconLockField() {
+  return <Lock size={17} weight="regular" aria-hidden="true" />;
+}
+
+function IconPhoneField() {
+  return <Phone size={17} weight="regular" aria-hidden="true" />;
+}
+
+function IconMailField() {
+  return <Envelope size={17} weight="regular" aria-hidden="true" />;
+}
+
+function IconEye() {
+  return <Eye size={18} weight="regular" aria-hidden="true" />;
+}
+
+function IconEyeOff() {
+  return <EyeSlash size={18} weight="regular" aria-hidden="true" />;
+}
 
 const HERO_FEATURES = [
   {
@@ -39,26 +71,27 @@ const HERO_FEATURES = [
     title: 'Ưu đãi thành viên Thẻ Pro',
     subtitle: 'Giảm giá giờ vàng, đặt sân trước',
   },
-]
+];
 
-const REMEMBER_KEY = 'sporthub.remember_username'
+const REMEMBER_KEY = 'sporthub.remember_username';
 
 interface AuthPageProps {
-  mode: 'login' | 'register'
+  mode: 'login' | 'register';
 }
 
 export function AuthPage({ mode }: AuthPageProps) {
-  const { signIn } = useAuth()
-  const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const redirectParam = searchParams.get('redirect')
+  const { signIn } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectParam = searchParams.get('redirect');
 
   // UC-02: Đăng nhập
-  const [username, setUsername] = useState<string>(() => localStorage.getItem(REMEMBER_KEY) ?? '')
-  const [password, setPassword] = useState<string>('')
-  const [showPassword, setShowPassword] = useState<boolean>(false)
-  const [remember, setRemember] = useState<boolean>(true)
-  const [loginErrors, setLoginErrors] = useState<{ username?: string; password?: string }>({})
+  const [username, setUsername] = useState<string>(() => localStorage.getItem(REMEMBER_KEY) ?? '');
+  const [password, setPassword] = useState<string>('');
+  const [showPassword, setShowPassword] = useState<boolean>(false);
+  const [remember, setRemember] = useState<boolean>(true);
+  const [loginErrors, setLoginErrors] = useState<{ username?: string; password?: string }>({});
 
   // UC-01: Đăng ký
   const [regForm, setRegForm] = useState<RegisterRequest>({
@@ -67,148 +100,186 @@ export function AuthPage({ mode }: AuthPageProps) {
     email: '',
     password: '',
     confirmPassword: '',
-  })
-  const [showRegPassword, setShowRegPassword] = useState<boolean>(false)
-  const [regErrors, setRegErrors] = useState<FieldErrors<RegisterRequest>>({})
+  });
+  const [showRegPassword, setShowRegPassword] = useState<boolean>(false);
+  const [regErrors, setRegErrors] = useState<FieldErrors<RegisterRequest>>({});
 
-  const [submitting, setSubmitting] = useState<boolean>(false)
-  const [apiError, setApiError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [forgotOpen, setForgotOpen] = useState<boolean>(false);
+  const [forgotStep, setForgotStep] = useState<'email' | 'reset'>('email');
+  const [forgotInput, setForgotInput] = useState<string>('');
+  const [forgotOtp, setForgotOtp] = useState<string>('');
+  const [forgotNewPass, setForgotNewPass] = useState<string>('');
+  const [forgotConfirmPass, setForgotConfirmPass] = useState<string>('');
+  const [forgotLoading, setForgotLoading] = useState<boolean>(false);
+  const [forgotError, setForgotError] = useState<string | undefined>(undefined);
 
-  const [forgotOpen, setForgotOpen] = useState<boolean>(false)
-  const [forgotInput, setForgotInput] = useState<string>('')
-  const [forgotError, setForgotError] = useState<string | undefined>(undefined)
+  const openForgotModal = () => {
+    setForgotStep('email');
+    setForgotInput(username.includes('@') ? username.trim() : '');
+    setForgotOtp('');
+    setForgotNewPass('');
+    setForgotConfirmPass('');
+    setForgotError(undefined);
+    setForgotOpen(true);
+  };
 
-  const redirectAfterAuth = (role: Role) => {
-    if (redirectParam && redirectParam.startsWith('/')) {
-      void navigate(redirectParam, { replace: true })
-      return
+  const handleSendForgotOtp = async () => {
+    const email = forgotInput.trim();
+    if (!email) {
+      setForgotError('Vui lòng nhập địa chỉ email.');
+      return;
     }
-    void navigate(role === 'OWNER' ? routes.ownerSchedule : routes.courtSchedule, {
-      replace: true,
-    })
-  }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setForgotError('Địa chỉ email không đúng định dạng.');
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError(undefined);
+    try {
+      const res = await authApi.forgotPassword(email);
+      toast.show(res.message || `Đã gửi mã OTP tới ${email}.`, 'success');
+      setForgotStep('reset');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setForgotError(err.message);
+      } else {
+        setForgotError('Không gửi được email OTP. Vui lòng kiểm tra Backend đã chạy chưa.');
+      }
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    const email = forgotInput.trim();
+    const otp = forgotOtp.trim();
+    if (!/^\d{6}$/.test(otp)) {
+      setForgotError('Vui lòng nhập đúng mã OTP gồm 6 chữ số.');
+      return;
+    }
+    if (forgotNewPass.length < 8 || !/[a-zA-Z]/.test(forgotNewPass) || !/\d/.test(forgotNewPass)) {
+      setForgotError('Mật khẩu mới phải từ 8 ký tự, gồm ít nhất 1 chữ cái và 1 chữ số.');
+      return;
+    }
+    if (forgotNewPass !== forgotConfirmPass) {
+      setForgotError('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError(undefined);
+    try {
+      const res = await authApi.resetPassword(email, otp, forgotNewPass);
+      toast.show(res.message || 'Đặt lại mật khẩu thành công!', 'success');
+      setUsername(email);
+      setPassword('');
+      setForgotOpen(false);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setForgotError(err.message);
+      } else {
+        setForgotError('Không thể đặt lại mật khẩu lúc này. Vui lòng thử lại.');
+      }
+    } finally {
+      setForgotLoading(false);
+    }
+  };
+
+  const safeRedirectAfterAuth = () => {
+    if (redirectParam && redirectParam.startsWith('/')) {
+      navigate(redirectParam, { replace: true });
+      return;
+    }
+    navigate('/', { replace: true });
+  };
 
   const focusFirstInvalid = (form: HTMLFormElement) => {
     window.setTimeout(() => {
-      form.querySelector<HTMLElement>('[aria-invalid="true"], .has-error input')?.focus()
-    }, 0)
-  }
+      form.querySelector<HTMLElement>('[aria-invalid="true"], .has-error input')?.focus();
+    }, 0);
+  };
 
   const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const form = e.currentTarget
-    setApiError(null)
-    setNotice(null)
-
-    const errs = validateLogin(username, password)
-    setLoginErrors(errs)
+    e.preventDefault();
+    const form = e.currentTarget;
+    setApiError(null);
+    const errs = validateLogin(username, password);
+    setLoginErrors(errs);
     if (Object.keys(errs).length > 0) {
-      focusFirstInvalid(form)
-      return
+      focusFirstInvalid(form);
+      return;
     }
 
-    setSubmitting(true)
+    setSubmitting(true);
     try {
-      const res = await authApi.login({ username: username.trim(), password })
-      if (remember) localStorage.setItem(REMEMBER_KEY, username.trim())
-      else localStorage.removeItem(REMEMBER_KEY)
-      signIn(res)
-      redirectAfterAuth(res.user.role)
+      const res = await authApi.login({ username: username.trim(), password });
+      if (remember) localStorage.setItem(REMEMBER_KEY, username.trim());
+      else localStorage.removeItem(REMEMBER_KEY);
+      signIn(res);
+      toast.show(`Chào mừng ${res.user.fullName} quay trở lại!`, 'success');
+      safeRedirectAfterAuth();
     } catch (err) {
       if (err instanceof ApiError) {
-        setApiError(`${err.message} (${err.code})`)
-        if (err.fieldErrors.username?.[0] || err.fieldErrors.password?.[0]) {
-          setLoginErrors({
-            username: err.fieldErrors.username?.[0],
-            password: err.fieldErrors.password?.[0],
-          })
-        }
+        setApiError(`${err.message} (${err.code})`);
       } else {
-        setApiError('Đăng nhập thất bại. Vui lòng thử lại.')
+        setApiError('Đăng nhập thất bại. Vui lòng thử lại.');
       }
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const handleRegisterSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const form = e.currentTarget
-    setApiError(null)
-    setNotice(null)
-
-    const errs = validateRegister(regForm)
-    setRegErrors(errs)
+    e.preventDefault();
+    const form = e.currentTarget;
+    setApiError(null);
+    const errs = validateRegister(regForm);
+    setRegErrors(errs);
     if (Object.keys(errs).length > 0) {
-      focusFirstInvalid(form)
-      return
+      focusFirstInvalid(form);
+      return;
     }
 
-    setSubmitting(true)
+    setSubmitting(true);
     try {
       const payload: RegisterRequest = {
         ...regForm,
         fullName: regForm.fullName.trim(),
         phone: normalizePhone(regForm.phone),
         email: regForm.email.trim(),
-      }
-      const res = await authApi.register(payload)
-      signIn(res)
-      redirectAfterAuth(res.user.role)
+      };
+      const res = await authApi.register(payload);
+      signIn(res);
+      toast.show(`Đăng ký thành công! Xin chào ${res.user.fullName}.`, 'success');
+      safeRedirectAfterAuth();
     } catch (err) {
       if (err instanceof ApiError) {
-        const msg = `${err.message} (${err.code})`
-        setApiError(msg)
-        const nextFieldErrors: FieldErrors<RegisterRequest> = {}
-        if (err.fieldErrors.fullName?.[0]) nextFieldErrors.fullName = err.fieldErrors.fullName[0]
-        if (err.fieldErrors.phone?.[0]) nextFieldErrors.phone = err.fieldErrors.phone[0]
-        if (err.fieldErrors.email?.[0]) nextFieldErrors.email = err.fieldErrors.email[0]
-        if (err.fieldErrors.password?.[0]) nextFieldErrors.password = err.fieldErrors.password[0]
-        if (err.code === 'E-SportHub-012') nextFieldErrors.phone = msg
-        if (err.code === 'E-SportHub-014') nextFieldErrors.email = msg
-        if (Object.keys(nextFieldErrors).length > 0) {
-          setRegErrors((prev) => ({ ...prev, ...nextFieldErrors }))
+        const msg = `${err.message} (${err.code})`;
+        setApiError(msg);
+        if (err.code === 'E-SportHub-012') {
+          setRegErrors((prev) => ({ ...prev, phone: msg }));
+        } else if (err.code === 'E-SportHub-014') {
+          setRegErrors((prev) => ({ ...prev, email: msg }));
         }
       } else {
-        setApiError('Đăng ký tài khoản thất bại.')
+        setApiError('Đăng ký tài khoản thất bại.');
       }
     } finally {
-      setSubmitting(false)
+      setSubmitting(false);
     }
-  }
+  };
 
   const updateReg = (key: keyof RegisterRequest, val: string) => {
-    setRegForm((prev) => ({ ...prev, [key]: val }))
-    if (regErrors[key]) setRegErrors((prev) => ({ ...prev, [key]: undefined }))
-    if (apiError) setApiError(null)
-  }
+    setRegForm((prev) => ({ ...prev, [key]: val }));
+    if (regErrors[key]) setRegErrors((prev) => ({ ...prev, [key]: undefined }));
+    if (apiError) setApiError(null);
+  };
 
-  const handleForgotSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const email = forgotInput.trim()
-    if (!email) {
-      setForgotError('Vui lòng nhập địa chỉ email.')
-      return
-    }
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      setForgotError('Địa chỉ email không đúng định dạng.')
-      return
-    }
-    setForgotError(undefined)
-    setForgotOpen(false)
-    setNotice(`Đã ghi nhận yêu cầu khôi phục mật khẩu cho ${email}.`)
-  }
-
-  const redirectQuery = redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : ''
+  const redirectQuery = redirectParam ? `?redirect=${encodeURIComponent(redirectParam)}` : '';
 
   return (
     <div className="sh-auth-viewport">
-      <Link to={routes.courtSchedule} className="sh-auth-home-back">
-        <span aria-hidden="true">←</span>
-        <span>Về lịch sân</span>
-      </Link>
-
       {/* Ảnh nền sân cầu lông toàn khung */}
       <div className="sh-arena-backdrop" aria-hidden="true">
         <img src="/images/dangnhap.png" alt="" className="sh-arena-photo" />
@@ -216,13 +287,8 @@ export function AuthPage({ mode }: AuthPageProps) {
         <div className="sh-shuttle-trail" />
       </div>
 
-      {/* Đường cắt chéo xanh & mảng tối bên phải */}
-      <svg
-        className="sh-diagonal-svg"
-        viewBox="0 0 1600 900"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
+      {/* Đường cắt chéo xanh Neon & mảng tối bên phải */}
+      <svg className="sh-diagonal-svg" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <linearGradient id="shRightBg" x1="0.1" y1="0" x2="0.95" y2="1">
             <stop offset="0%" stopColor="#121a1e" />
@@ -266,11 +332,11 @@ export function AuthPage({ mode }: AuthPageProps) {
       </svg>
 
       <main className="sh-auth-layout">
-        {/* Cột trái: Giới thiệu */}
+        {/* Cột trái */}
         <section className="sh-hero-col" aria-label="Giới thiệu SportHub">
           <div className="sh-hero-top">
             <div className="sh-hero-badge">
-              <Racquet size={15} weight="regular" aria-hidden="true" />
+              <IconShuttle width={15} height={15} />
               <span>SPORTHUB • HỆ THỐNG ĐẶT SÂN CẦU LÔNG</span>
             </div>
 
@@ -285,7 +351,7 @@ export function AuthPage({ mode }: AuthPageProps) {
               <ul className="sh-features-list">
                 {HERO_FEATURES.map((f) => (
                   <li key={f.title} className="sh-feature-card">
-                    <CheckCircle size={22} weight="regular" aria-hidden="true" />
+                    <IconCheckCircle width={22} height={22} />
                     <div className="sh-feature-copy">
                       <strong>{f.title}</strong>
                       <span>{f.subtitle}</span>
@@ -313,7 +379,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 <>
                   <div className="sh-brand-row">
                     <div className="sh-brand-logo" aria-hidden="true">
-                      <Racquet size={22} weight="regular" />
+                      <IconShuttle width={22} height={22} />
                     </div>
                     <div className="sh-brand-meta">
                       <span className="sh-brand-name">SportHub</span>
@@ -326,11 +392,6 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <p>Đăng nhập tài khoản để đặt sân</p>
                   </div>
 
-                  {notice && (
-                    <div className="sh-alert-success" role="status">
-                      {notice}
-                    </div>
-                  )}
                   {apiError && (
                     <div className="sh-alert-error" role="alert">
                       {apiError}
@@ -341,28 +402,21 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <div className="sh-field">
                       <label htmlFor="sh-login-user">Số điện thoại / Email</label>
                       <div className={`sh-input-shell ${loginErrors.username ? 'has-error' : ''}`}>
-                        <span className="sh-input-icon" aria-hidden="true">
-                          <User size={17} weight="regular" />
-                        </span>
+                        <span className="sh-input-icon"><IconUserField /></span>
                         <input
                           id="sh-login-user"
                           type="text"
                           autoComplete="username"
-                          aria-invalid={!!loginErrors.username}
                           placeholder="Nhập số điện thoại hoặc email của bạn"
                           value={username}
                           onChange={(e) => {
-                            setUsername(e.target.value)
-                            if (loginErrors.username) {
-                              setLoginErrors((p) => ({ ...p, username: undefined }))
-                            }
-                            if (apiError) setApiError(null)
+                            setUsername(e.target.value);
+                            if (loginErrors.username) setLoginErrors((p) => ({ ...p, username: undefined }));
+                            if (apiError) setApiError(null);
                           }}
                         />
                       </div>
-                      {loginErrors.username && (
-                        <small className="sh-field-err">{loginErrors.username}</small>
-                      )}
+                      {loginErrors.username && <small className="sh-field-err">{loginErrors.username}</small>}
                     </div>
 
                     <div className="sh-field">
@@ -371,32 +425,23 @@ export function AuthPage({ mode }: AuthPageProps) {
                         <button
                           type="button"
                           className="sh-forgot-btn"
-                          onClick={() => {
-                            setForgotInput(username.includes('@') ? username.trim() : '')
-                            setForgotError(undefined)
-                            setForgotOpen(true)
-                          }}
+                          onClick={openForgotModal}
                         >
                           Quên mật khẩu?
                         </button>
                       </div>
                       <div className={`sh-input-shell ${loginErrors.password ? 'has-error' : ''}`}>
-                        <span className="sh-input-icon" aria-hidden="true">
-                          <Lock size={17} weight="regular" />
-                        </span>
+                        <span className="sh-input-icon"><IconLockField /></span>
                         <input
                           id="sh-login-pass"
                           type={showPassword ? 'text' : 'password'}
                           autoComplete="current-password"
-                          aria-invalid={!!loginErrors.password}
                           placeholder="Nhập mật khẩu"
                           value={password}
                           onChange={(e) => {
-                            setPassword(e.target.value)
-                            if (loginErrors.password) {
-                              setLoginErrors((p) => ({ ...p, password: undefined }))
-                            }
-                            if (apiError) setApiError(null)
+                            setPassword(e.target.value);
+                            if (loginErrors.password) setLoginErrors((p) => ({ ...p, password: undefined }));
+                            if (apiError) setApiError(null);
                           }}
                         />
                         <button
@@ -405,16 +450,10 @@ export function AuthPage({ mode }: AuthPageProps) {
                           aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                           onClick={() => setShowPassword((p) => !p)}
                         >
-                          {showPassword ? (
-                            <EyeSlash size={18} weight="regular" aria-hidden="true" />
-                          ) : (
-                            <Eye size={18} weight="regular" aria-hidden="true" />
-                          )}
+                          {showPassword ? <IconEyeOff /> : <IconEye />}
                         </button>
                       </div>
-                      {loginErrors.password && (
-                        <small className="sh-field-err">{loginErrors.password}</small>
-                      )}
+                      {loginErrors.password && <small className="sh-field-err">{loginErrors.password}</small>}
                     </div>
 
                     <label className="sh-remember">
@@ -425,16 +464,10 @@ export function AuthPage({ mode }: AuthPageProps) {
                       />
                       <span className="sh-checkbox" aria-hidden="true">
                         <svg viewBox="0 0 14 14" width="11" height="11" fill="none">
-                          <path
-                            d="M2.5 7.3 5.6 10.4 11.5 3.8"
-                            stroke="#042615"
-                            strokeWidth="2.2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
+                          <path d="M2.5 7.3 5.6 10.4 11.5 3.8" stroke="#042615" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       </span>
-                      <span className="sh-remember-label">Ghi nhớ tên đăng nhập</span>
+                      <span className="sh-remember-label">Ghi nhớ đăng nhập</span>
                     </label>
 
                     <button type="submit" className="sh-submit-btn" disabled={submitting}>
@@ -442,12 +475,16 @@ export function AuthPage({ mode }: AuthPageProps) {
                         <span>{submitting ? 'ĐANG XỬ LÝ...' : 'ĐĂNG NHẬP'}</span>
                         {!submitting && <span aria-hidden="true">→</span>}
                       </span>
+                      <svg className="sh-submit-flare" viewBox="0 0 96 48" fill="none" aria-hidden="true">
+                        <polygon points="10,0 48,0 70,24 48,48 10,48 34,24" fill="rgba(255,255,255,0.22)" />
+                        <polygon points="44,4 66,4 86,24 66,44 44,44 64,24" fill="rgba(255,255,255,0.44)" />
+                      </svg>
                     </button>
                   </form>
 
                   <p className="sh-switch-prompt">
                     Bạn chưa có tài khoản?{' '}
-                    <Link to={`${routes.register}${redirectQuery}`} className="sh-switch-link">
+                    <Link to={`/register${redirectQuery}`} className="sh-switch-link">
                       Đăng ký ngay
                     </Link>
                   </p>
@@ -457,12 +494,15 @@ export function AuthPage({ mode }: AuthPageProps) {
                   <div className="sh-welcome is-compact">
                     <div className="sh-reg-heading-row">
                       <Link
-                        to={`${routes.login}${redirectQuery}`}
+                        to={`/login${redirectQuery}`}
                         className="sh-reg-back"
                         aria-label="Quay lại đăng nhập"
                         title="Quay lại đăng nhập"
                       >
-                        ←
+                        <svg viewBox="0 0 28 18" width="24" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M25.5 9H2.5" />
+                          <path d="M8.5 3.5 2.5 9l6 5.5" />
+                        </svg>
                       </Link>
                       <h2>Đăng ký tài khoản</h2>
                     </div>
@@ -479,35 +519,27 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <div className="sh-field">
                       <label htmlFor="sh-reg-name">Họ và tên</label>
                       <div className={`sh-input-shell ${regErrors.fullName ? 'has-error' : ''}`}>
-                        <span className="sh-input-icon" aria-hidden="true">
-                          <User size={17} weight="regular" />
-                        </span>
+                        <span className="sh-input-icon"><IconUserField /></span>
                         <input
                           id="sh-reg-name"
                           type="text"
                           autoComplete="name"
-                          aria-invalid={!!regErrors.fullName}
                           placeholder="Nhập họ và tên của bạn"
                           value={regForm.fullName}
                           onChange={(e) => updateReg('fullName', e.target.value)}
                         />
                       </div>
-                      {regErrors.fullName && (
-                        <small className="sh-field-err">{regErrors.fullName}</small>
-                      )}
+                      {regErrors.fullName && <small className="sh-field-err">{regErrors.fullName}</small>}
                     </div>
 
                     <div className="sh-field">
                       <label htmlFor="sh-reg-phone">Số điện thoại</label>
                       <div className={`sh-input-shell ${regErrors.phone ? 'has-error' : ''}`}>
-                        <span className="sh-input-icon" aria-hidden="true">
-                          <Phone size={17} weight="regular" />
-                        </span>
+                        <span className="sh-input-icon"><IconPhoneField /></span>
                         <input
                           id="sh-reg-phone"
                           type="tel"
                           autoComplete="tel"
-                          aria-invalid={!!regErrors.phone}
                           placeholder="0912345678"
                           value={regForm.phone}
                           onChange={(e) => updateReg('phone', e.target.value)}
@@ -519,14 +551,11 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <div className="sh-field">
                       <label htmlFor="sh-reg-email">Email</label>
                       <div className={`sh-input-shell ${regErrors.email ? 'has-error' : ''}`}>
-                        <span className="sh-input-icon" aria-hidden="true">
-                          <Envelope size={17} weight="regular" />
-                        </span>
+                        <span className="sh-input-icon"><IconMailField /></span>
                         <input
                           id="sh-reg-email"
                           type="email"
                           autoComplete="email"
-                          aria-invalid={!!regErrors.email}
                           placeholder="ban@email.vn"
                           value={regForm.email}
                           onChange={(e) => updateReg('email', e.target.value)}
@@ -538,14 +567,11 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <div className="sh-field">
                       <label htmlFor="sh-reg-pass">Mật khẩu</label>
                       <div className={`sh-input-shell ${regErrors.password ? 'has-error' : ''}`}>
-                        <span className="sh-input-icon" aria-hidden="true">
-                          <Lock size={17} weight="regular" />
-                        </span>
+                        <span className="sh-input-icon"><IconLockField /></span>
                         <input
                           id="sh-reg-pass"
                           type={showRegPassword ? 'text' : 'password'}
                           autoComplete="new-password"
-                          aria-invalid={!!regErrors.password}
                           placeholder="Ít nhất 6 ký tự, gồm chữ và số"
                           value={regForm.password}
                           onChange={(e) => updateReg('password', e.target.value)}
@@ -556,39 +582,26 @@ export function AuthPage({ mode }: AuthPageProps) {
                           aria-label={showRegPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
                           onClick={() => setShowRegPassword((p) => !p)}
                         >
-                          {showRegPassword ? (
-                            <EyeSlash size={18} weight="regular" aria-hidden="true" />
-                          ) : (
-                            <Eye size={18} weight="regular" aria-hidden="true" />
-                          )}
+                          {showRegPassword ? <IconEyeOff /> : <IconEye />}
                         </button>
                       </div>
-                      {regErrors.password && (
-                        <small className="sh-field-err">{regErrors.password}</small>
-                      )}
+                      {regErrors.password && <small className="sh-field-err">{regErrors.password}</small>}
                     </div>
 
                     <div className="sh-field">
                       <label htmlFor="sh-reg-confirm">Xác nhận mật khẩu</label>
-                      <div
-                        className={`sh-input-shell ${regErrors.confirmPassword ? 'has-error' : ''}`}
-                      >
-                        <span className="sh-input-icon" aria-hidden="true">
-                          <Lock size={17} weight="regular" />
-                        </span>
+                      <div className={`sh-input-shell ${regErrors.confirmPassword ? 'has-error' : ''}`}>
+                        <span className="sh-input-icon"><IconLockField /></span>
                         <input
                           id="sh-reg-confirm"
                           type={showRegPassword ? 'text' : 'password'}
                           autoComplete="new-password"
-                          aria-invalid={!!regErrors.confirmPassword}
                           placeholder="Nhập lại mật khẩu"
                           value={regForm.confirmPassword}
                           onChange={(e) => updateReg('confirmPassword', e.target.value)}
                         />
                       </div>
-                      {regErrors.confirmPassword && (
-                        <small className="sh-field-err">{regErrors.confirmPassword}</small>
-                      )}
+                      {regErrors.confirmPassword && <small className="sh-field-err">{regErrors.confirmPassword}</small>}
                     </div>
 
                     <button type="submit" className="sh-submit-btn" disabled={submitting}>
@@ -596,12 +609,16 @@ export function AuthPage({ mode }: AuthPageProps) {
                         <span>{submitting ? 'ĐANG ĐĂNG KÝ...' : 'ĐĂNG KÝ TÀI KHOẢN'}</span>
                         {!submitting && <span aria-hidden="true">→</span>}
                       </span>
+                      <svg className="sh-submit-flare" viewBox="0 0 96 48" fill="none" aria-hidden="true">
+                        <polygon points="10,0 48,0 70,24 48,48 10,48 34,24" fill="rgba(255,255,255,0.22)" />
+                        <polygon points="44,4 66,4 86,24 66,44 44,44 64,24" fill="rgba(255,255,255,0.44)" />
+                      </svg>
                     </button>
                   </form>
 
                   <p className="sh-switch-prompt">
                     Đã có tài khoản?{' '}
-                    <Link to={`${routes.login}${redirectQuery}`} className="sh-switch-link">
+                    <Link to={`/login${redirectQuery}`} className="sh-switch-link">
                       Đăng nhập ngay
                     </Link>
                   </p>
@@ -612,77 +629,157 @@ export function AuthPage({ mode }: AuthPageProps) {
         </section>
       </main>
 
-      {forgotOpen && (
-        <div
-          className="sh-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="sh-forgot-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setForgotOpen(false)
-          }}
-        >
-          <div className="sh-modal-panel">
-            <div className="sh-modal-header">
-              <div>
-                <h3 id="sh-forgot-title">Khôi phục mật khẩu</h3>
-                <p>Nhập email của bạn để nhận hướng dẫn đặt lại mật khẩu từ SportHub.</p>
-              </div>
-              <button
-                type="button"
-                className="sh-modal-close"
-                aria-label="Đóng"
-                onClick={() => setForgotOpen(false)}
+      <Modal
+        open={forgotOpen}
+        title={forgotStep === 'email' ? 'Khôi phục mật khẩu' : 'Nhập mã OTP & Mật khẩu mới'}
+        subtitle={
+          forgotStep === 'email'
+            ? 'Nhập email đã đăng ký để nhận mã OTP 6 chữ số từ SportHub.'
+            : `Mã OTP 6 chữ số đã được gửi tới ${forgotInput.trim()}.`
+        }
+        icon={<PaperPlaneTilt size={20} weight="regular" aria-hidden="true" />}
+        className="sh-forgot-modal"
+        onClose={() => !forgotLoading && setForgotOpen(false)}
+        footer={
+          forgotStep === 'email' ? (
+            <>
+              <Button variant="secondary" className="sh-forgot-close-btn" disabled={forgotLoading} onClick={() => setForgotOpen(false)}>
+                Đóng
+              </Button>
+              <Button
+                className="sh-forgot-submit-btn"
+                loading={forgotLoading}
+                onClick={() => void handleSendForgotOtp()}
               >
-                <X size={18} weight="regular" aria-hidden="true" />
-              </button>
-            </div>
-
-            <form onSubmit={handleForgotSubmit} noValidate>
-              <div className="sh-forgot-body">
-                <label htmlFor="sh-forgot-email" className="sh-forgot-label">
-                  Địa chỉ Email <span aria-hidden="true">*</span>
-                </label>
-                <div className={`sh-forgot-input-wrap ${forgotError ? 'is-error' : ''}`}>
-                  <span className="sh-forgot-input-icon" aria-hidden="true">
-                    <Envelope size={20} weight="regular" />
-                  </span>
-                  <input
-                    id="sh-forgot-email"
-                    type="email"
-                    value={forgotInput}
-                    aria-invalid={!!forgotError}
-                    onChange={(e) => {
-                      setForgotInput(e.target.value)
-                      if (forgotError) setForgotError(undefined)
-                    }}
-                    placeholder="khach@sporthub.vn"
-                  />
-                </div>
-                {forgotError && <small className="sh-forgot-error">{forgotError}</small>}
-                <p className="sh-forgot-note">
-                  <LockSimple size={16} weight="regular" aria-hidden="true" />
-                  <span>SportHub cam kết bảo mật thông tin và phản hồi trong tối đa 30 phút.</span>
-                </p>
+                <PaperPlaneTilt size={18} weight="regular" aria-hidden="true" />
+                <span>Gửi mã OTP</span>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                className="sh-forgot-close-btn"
+                disabled={forgotLoading}
+                onClick={() => {
+                  setForgotStep('email');
+                  setForgotError(undefined);
+                }}
+              >
+                Quay lại
+              </Button>
+              <Button
+                className="sh-forgot-submit-btn"
+                loading={forgotLoading}
+                onClick={() => void handleResetPassword()}
+              >
+                <span>Đặt lại mật khẩu</span>
+              </Button>
+            </>
+          )
+        }
+      >
+        <div className="sh-forgot-body">
+          {forgotStep === 'email' ? (
+            <>
+              <label htmlFor="sh-forgot-email" className="sh-forgot-label">
+                Địa chỉ Email <span className="sh-required-star" aria-hidden="true">*</span>
+              </label>
+              <div className={`sh-forgot-input-wrap ${forgotError ? 'is-error' : ''}`}>
+                <span className="sh-forgot-input-icon" aria-hidden="true">
+                  <Envelope size={20} weight="regular" />
+                </span>
+                <input
+                  id="sh-forgot-email"
+                  type="email"
+                  value={forgotInput}
+                  disabled={forgotLoading}
+                  aria-invalid={!!forgotError}
+                  onChange={(e) => {
+                    setForgotInput(e.target.value);
+                    if (forgotError) setForgotError(undefined);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleSendForgotOtp();
+                    }
+                  }}
+                  placeholder="Nhập email đã đăng ký (vd: khach@gmail.com)"
+                />
+              </div>
+              {forgotError && <small className="error-text">{forgotError}</small>}
+              <p className="sh-forgot-note">
+                <LockSimple size={16} weight="regular" aria-hidden="true" />
+                <span>Mã OTP có hiệu lực trong 10 phút. Vui lòng kiểm tra cả mục Spam nếu chưa thấy thư.</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <label htmlFor="sh-forgot-otp" className="sh-forgot-label">
+                Mã OTP (6 chữ số) <span className="sh-required-star" aria-hidden="true">*</span>
+              </label>
+              <div className={`sh-forgot-input-wrap ${forgotError ? 'is-error' : ''}`}>
+                <input
+                  id="sh-forgot-otp"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={forgotOtp}
+                  disabled={forgotLoading}
+                  onChange={(e) => {
+                    setForgotOtp(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    if (forgotError) setForgotError(undefined);
+                  }}
+                  placeholder="Nhập 6 chữ số OTP từ Gmail"
+                />
               </div>
 
-              <div className="sh-modal-footer">
-                <button
-                  type="button"
-                  className="sh-modal-btn-secondary"
-                  onClick={() => setForgotOpen(false)}
-                >
-                  Đóng
-                </button>
-                <button type="submit" className="sh-modal-btn-primary">
-                  <PaperPlaneTilt size={16} weight="regular" aria-hidden="true" />
-                  <span>Gửi yêu cầu</span>
-                </button>
+              <label htmlFor="sh-forgot-newpass" className="sh-forgot-label">
+                Mật khẩu mới <span className="sh-required-star" aria-hidden="true">*</span>
+              </label>
+              <div className="sh-forgot-input-wrap">
+                <input
+                  id="sh-forgot-newpass"
+                  type="password"
+                  value={forgotNewPass}
+                  disabled={forgotLoading}
+                  onChange={(e) => {
+                    setForgotNewPass(e.target.value);
+                    if (forgotError) setForgotError(undefined);
+                  }}
+                  placeholder="Từ 8 ký tự, gồm chữ cái và chữ số"
+                />
               </div>
-            </form>
-          </div>
+
+              <label htmlFor="sh-forgot-confirmpass" className="sh-forgot-label">
+                Xác nhận mật khẩu mới <span className="sh-required-star" aria-hidden="true">*</span>
+              </label>
+              <div className="sh-forgot-input-wrap">
+                <input
+                  id="sh-forgot-confirmpass"
+                  type="password"
+                  value={forgotConfirmPass}
+                  disabled={forgotLoading}
+                  onChange={(e) => {
+                    setForgotConfirmPass(e.target.value);
+                    if (forgotError) setForgotError(undefined);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleResetPassword();
+                    }
+                  }}
+                  placeholder="Nhập lại mật khẩu mới"
+                />
+              </div>
+
+              {forgotError && <small className="error-text">{forgotError}</small>}
+            </>
+          )}
         </div>
-      )}
+      </Modal>
     </div>
-  )
+  );
 }
