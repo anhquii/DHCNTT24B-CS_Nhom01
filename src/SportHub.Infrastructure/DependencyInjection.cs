@@ -44,6 +44,8 @@ public static class DependencyInjection
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<IPasswordResetOtpStore, InMemoryPasswordResetOtpStore>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         // TODO(UC-04/11, A): đăng ký IQrSigner

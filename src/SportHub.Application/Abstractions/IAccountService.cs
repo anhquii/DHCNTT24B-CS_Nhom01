@@ -36,4 +36,7 @@ public interface IAccountService
 
     /// <summary>Kiểm mật khẩu; sai thì tăng bộ đếm, đủ 05 lần thì khóa 05 phút.</summary>
     Task<PasswordCheckResult> CheckPasswordAsync(Guid accountId, string password, CancellationToken ct = default);
+
+    /// <summary>Đặt lại mật khẩu mới cho tài khoản (dùng trong luồng Quên mật khẩu).</summary>
+    Task<IReadOnlyList<string>> ResetPasswordAsync(Guid accountId, string newPassword, CancellationToken ct = default);
 }
