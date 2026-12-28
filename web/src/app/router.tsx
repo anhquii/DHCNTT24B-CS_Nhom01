@@ -1,7 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
-import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPage';
-import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
+import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -56,7 +55,7 @@ export const router = createBrowserRouter([
         path: routes.ownerCourts,
         element: (
           <RequireOwner>
-            <PlaceholderPage title="Cấu hình sân & giá (UC-14)" />
+            <OwnerConfigPage />
           </RequireOwner>
         ),
       },
