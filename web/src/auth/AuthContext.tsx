@@ -7,6 +7,8 @@ import type { AuthResponse, UserDto } from '../lib/types';
 interface AuthState {
   user: UserDto | null;
   loading: boolean;
+  sessionExpired: boolean;
+  clearSessionExpired: () => void;
   signIn: (res: AuthResponse) => void;
   signOut: () => void;
   refresh: () => Promise<void>;
@@ -17,15 +19,25 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDto | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [sessionExpired, setSessionExpired] = useState<boolean>(false);
+
+  const clearSessionExpired = useCallback(() => setSessionExpired(false), []);
 
   const clearSession = useCallback(() => {
     tokenStore.clear();
     setUser(null);
   }, []);
 
+  const handleSessionExpired = useCallback(() => {
+    tokenStore.clear();
+    setUser(null);
+    setSessionExpired(true);
+  }, []);
+
   const signOut = useCallback(() => {
     // Thu hồi refresh token trên máy chủ (FR-015) rồi xóa token trong RAM
     void authApi.logout().catch(() => {});
+    setSessionExpired(false);
     clearSession();
   }, [clearSession]);
 
@@ -46,17 +58,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   useEffect(() => {
-    setUnauthorizedHandler(clearSession);
+    setUnauthorizedHandler(handleSessionExpired);
     refresh().finally(() => setLoading(false));
     return () => setUnauthorizedHandler(null);
-  }, [refresh, clearSession]);
+  }, [refresh, handleSessionExpired]);
 
   const signIn = useCallback((res: AuthResponse) => {
     tokenStore.set(res.accessToken);
+    setSessionExpired(false);
     setUser(res.user);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, signIn, signOut, refresh }), [user, loading, signIn, signOut, refresh]);
+  const value = useMemo(
+    () => ({ user, loading, sessionExpired, clearSessionExpired, signIn, signOut, refresh }),
+    [user, loading, sessionExpired, clearSessionExpired, signIn, signOut, refresh],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

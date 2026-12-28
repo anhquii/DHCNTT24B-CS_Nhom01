@@ -5034,6 +5034,7 @@ p {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   min-height: 38px;
   padding: 0 16px;
   border-radius: 999px;

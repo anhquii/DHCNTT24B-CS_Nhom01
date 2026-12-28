@@ -3,21 +3,26 @@ import type { ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import { Loading } from '../shared/Feedback';
 
+function buildLoginPath(target: string, sessionExpired: boolean): string {
+  const params = new URLSearchParams();
+  if (target && target !== '/') params.set('redirect', target);
+  if (sessionExpired) params.set('expired', '1');
+  const qs = params.toString();
+  return qs ? `/login?${qs}` : '/login';
+}
+
 /**
  * Yêu cầu đăng nhập cho mọi trang chính (chấp nhận cả CUSTOMER và OWNER):
  * - Chưa đăng nhập → chuyển thẳng sang /login (kèm ?redirect=... nếu khác '/').
  */
 export function RequireLoggedIn({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (loading) return <Loading />;
   if (!user) {
     const target = location.pathname + location.search;
-    if (target === '/' || target === '') {
-      return <Navigate to="/login" replace />;
-    }
-    return <Navigate to={`/login?redirect=${encodeURIComponent(target)}`} replace />;
+    return <Navigate to={buildLoginPath(target, sessionExpired)} replace />;
   }
   return <>{children}</>;
 }
@@ -28,13 +33,13 @@ export function RequireLoggedIn({ children }: { children: ReactNode }) {
  * - Sai vai trò (OWNER) → chuyển về màn mặc định của OWNER (/owner/dispatch).
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (loading) return <Loading />;
   if (!user) {
-    const redirect = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+    const target = location.pathname + location.search;
+    return <Navigate to={buildLoginPath(target, sessionExpired)} replace />;
   }
   if (user.role !== 'CUSTOMER') {
     return <Navigate to="/owner/dispatch" replace />;
@@ -48,13 +53,13 @@ export function RequireAuth({ children }: { children: ReactNode }) {
  * - Sai vai trò (CUSTOMER) → chuyển về màn mặc định của CUSTOMER (/courts).
  */
 export function RequireOwner({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (loading) return <Loading />;
   if (!user) {
-    const redirect = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+    const target = location.pathname + location.search;
+    return <Navigate to={buildLoginPath(target, sessionExpired)} replace />;
   }
   if (user.role !== 'OWNER') {
     return <Navigate to="/courts" replace />;

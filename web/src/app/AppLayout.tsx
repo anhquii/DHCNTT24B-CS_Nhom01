@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { List, X } from '@phosphor-icons/react';
+import { List, SignOut, X } from '@phosphor-icons/react';
 import { useAuth } from '../auth/AuthContext';
 import { Modal } from '../shared/Feedback';
 import { IconArrowRight, IconCourtGrid, IconMapPin, IconUser } from '../shared/Icons';
@@ -225,7 +225,8 @@ export function AppLayout() {
                   className="topbar-logout-btn"
                   onClick={requestSignOut}
                 >
-                  Đăng xuất
+                  <SignOut size={16} aria-hidden="true" />
+                  <span>Đăng xuất</span>
                 </button>
               )}
             </div>
