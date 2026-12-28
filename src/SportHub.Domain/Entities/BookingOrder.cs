@@ -1,4 +1,8 @@
+using SportHub.Domain.Common;
 using SportHub.Domain.Enums;
+using SportHub.Domain.Errors;
+using SportHub.Domain.Policies.Pricing;
+using SportHub.Domain.Policies.TimePolicy;
 
 namespace SportHub.Domain.Entities;
 
@@ -8,6 +12,9 @@ namespace SportHub.Domain.Entities;
 /// </summary>
 public class BookingOrder
 {
+    private const int MaxCourts = 6;
+    private static readonly OnlineTimePolicy OnlineTime = new();
+
     private readonly List<BookingCourtItem> _items = new();
 
     public Guid Id { get; private set; }
@@ -38,7 +45,79 @@ public class BookingOrder
 
     private BookingOrder() { }
 
-    // TODO(UC-04, 09/12): BookingOrder.Create kiểm luật E-001, 003, 004, tính tiền, phát sự kiện.
+    /// <summary>
+    /// Kiểm luật và tính tiền một đơn online (FR-004, BR-004). Đơn chưa có tiền và mã nhận sân
+    /// cho tới khi gọi <see cref="ConfirmPayment"/>. Trùng ô do CSDL giữ (BR-003), không kiểm ở đây.
+    /// </summary>
+    /// <param name="tier">Gói của khách tại ngày chơi (BR-005).</param>
+    /// <param name="activeSlots">Mọi ô đang có người giữ trong ngày chơi, dùng cho luật xen kẽ (BR-006).</param>
+    public static BookingOrder Create(Guid userId, DateOnly playDate, MembershipTier tier,
+        IReadOnlyCollection<CourtSelection> selections, IReadOnlyCollection<ActiveSlot> activeSlots,
+        SystemPricingConfig config, DateTimeOffset now)
+    {
+        if (selections.Count is < 1 or > MaxCourts || selections.DistinctBy(s => s.CourtId).Count() != selections.Count)
+            throw new DomainException(ErrorCodes.InvalidInput, "Đơn phải có từ 01 đến 06 sân khác nhau.");
+
+        var order = new BookingOrder
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            PlayDate = playDate,
+            BookingChannel = BookingChannel.Online,
+            AppliedTier = tier,
+            CreatedAt = now,
+        };
+        var pricing = PricingPolicyFactory.For(tier);
+
+        foreach (var (courtId, slotHours) in selections)
+        {
+            var hours = slotHours.Order().ToList();
+            if (hours.Count == 0 || hours[0] < config.OpenHour || hours[^1] >= config.CloseHour)
+                throw new DomainException(ErrorCodes.InvalidInput, "Khung giờ nằm ngoài giờ mở cửa.");
+            if (hours.Any(h => !OnlineTime.IsBookable(playDate, h, now)))
+                throw new DomainException(ErrorCodes.SlotInPast);
+            // Xét trước luật liên tiếp: Gói Thường chọn 09:00 và 11:00 phải nhận E-003 (file 01 mục 7)
+            if (tier == MembershipTier.Free && LeavesOneHourGap(userId, courtId, hours, activeSlots))
+                throw new DomainException(ErrorCodes.FreeTierGap);
+            if (hours.Where((h, i) => h != hours[0] + i).Any())
+                throw new DomainException(ErrorCodes.SlotsNotContiguous);
+
+            var item = new BookingCourtItem(order.Id, courtId,
+                VietnamTime.SlotStart(playDate, hours[0]), VietnamTime.SlotStart(playDate, hours[^1]).AddHours(1));
+            foreach (var hour in hours)
+                item.AddSlot(playDate, (short)hour, pricing.UnitPrice(hour, config));
+            order._items.Add(item);
+        }
+
+        return order;
+    }
+
+    /// <summary>Ghi nhận đã thu cọc 20% hoặc 100% và cấp mã nhận sân (FR-005, FR-006).</summary>
+    public void ConfirmPayment(bool payInFull, string checkInCode, string qrPayload)
+    {
+        foreach (var item in _items)
+            item.RecordPayment(payInFull ? item.Subtotal : item.DepositAmount);
+        CheckInCode = checkInCode;
+        IsCodeActive = true;
+        QrPayload = qrPayload;
+    }
+
+    /// <summary>Mã nhận sân: chữ số đầu là số sân, là 0 khi đơn từ 02 sân, sau đó 05 chữ số (BR-008).</summary>
+    public static string BuildCheckInCode(IReadOnlyCollection<int> courtNumbers, int suffix)
+        => $"{(courtNumbers.Count == 1 ? courtNumbers.First() : 0)}{suffix:D5}";
+
+    /// <summary>
+    /// BR-006: ô đang chọn cách một ô khác của chính tài khoản đúng 01 khung còn trống.
+    /// Khung giữa đã có người giữ thì không tính là bỏ trống.
+    /// </summary>
+    private static bool LeavesOneHourGap(Guid userId, int courtId, List<int> hours, IReadOnlyCollection<ActiveSlot> activeSlots)
+    {
+        var onCourt = activeSlots.Where(s => s.CourtId == courtId).ToList();
+        var mine = onCourt.Where(s => s.UserId == userId).Select(s => s.SlotHour).Concat(hours).ToHashSet();
+        var occupied = onCourt.Select(s => s.SlotHour).Concat(hours).ToHashSet();
+        return hours.Any(h => (mine.Contains(h + 2) && !occupied.Contains(h + 1))
+                           || (mine.Contains(h - 2) && !occupied.Contains(h - 1)));
+    }
 
     /// <summary>
     /// Hủy một hạng mục và tính tiền hoàn theo chính sách được chọn (BR-010, BR-012).
