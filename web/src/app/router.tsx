@@ -11,7 +11,6 @@ import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerReve
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
-import { SupportPage } from './SupportPage';
 import { routes } from './routes';
 
 /**
@@ -30,7 +29,6 @@ export const router = createBrowserRouter([
       { path: routes.home, element: <HomePage /> },
       { path: routes.courts, element: <SchedulePage /> },
       { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
-      { path: routes.support, element: <SupportPage /> },
       { path: routes.account, element: <AccountPage /> },
       { path: routes.proPlan, element: <ProMembershipPage /> },
       {

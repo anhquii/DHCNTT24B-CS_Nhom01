@@ -274,8 +274,7 @@ export function AppLayout() {
           </nav>
 
           <nav className="footer-col" aria-label="Hỗ trợ">
-            <h3>Hỗ trợ</h3>
-            <Link to="/support">CSKH trực tuyến</Link>
+            <h3>Liên hệ</h3>
             <a href="tel:19006868">Hotline: 1900 6868</a>
             <span>Mở cửa 08:00 – 22:00 mỗi ngày</span>
             <span>cskh@sporthub.vn</span>

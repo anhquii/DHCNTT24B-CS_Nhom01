@@ -2,7 +2,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import {
   IconCourtGrid,
-  IconHeadset,
   IconMemberCard,
   IconOrderTicket,
   IconTrophy,
@@ -62,16 +61,6 @@ export function AccountPage() {
             <h3>Khám phá Thẻ hội viên Pro</h3>
             <p className="muted small" style={{ margin: 0 }}>
               Giảm ngay 20% toàn bộ khung giờ đặt sân và đặt lịch linh hoạt không giới hạn.
-            </p>
-          </Link>
-
-          <Link to="/support" className="card" style={{ color: 'inherit' }}>
-            <span className="quick-icon quick-icon-purple" style={{ marginBottom: 12 }}>
-              <IconHeadset width={24} height={24} />
-            </span>
-            <h3>CSKH trực tuyến</h3>
-            <p className="muted small" style={{ margin: 0 }}>
-              Tư vấn đặt sân cố định cho câu lạc bộ, giải đáp chính sách hoàn tiền &amp; nhận sân.
             </p>
           </Link>
         </div>
@@ -193,16 +182,6 @@ export function AccountPage() {
             <h3>Đặt sân mới</h3>
             <p className="muted small" style={{ margin: 0 }}>
               Tra cứu lịch trống 6 sân theo ngày với mức giá ưu đãi áp dụng theo hạng thẻ của bạn.
-            </p>
-          </Link>
-
-          <Link to="/support" className="card" style={{ color: 'inherit' }}>
-            <span className="quick-icon quick-icon-purple" style={{ marginBottom: 12 }}>
-              <IconHeadset width={24} height={24} />
-            </span>
-            <h3>CSKH trực tuyến</h3>
-            <p className="muted small" style={{ margin: 0 }}>
-              Liên hệ đội ngũ vận hành cụm sân hoặc tra cứu quy định Check-in &amp; hoàn tiền.
             </p>
           </Link>
         </div>
