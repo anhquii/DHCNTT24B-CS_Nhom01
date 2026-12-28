@@ -186,14 +186,6 @@ export function AuthPage({ mode }: AuthPageProps) {
     }
   };
 
-  const safeRedirectAfterAuth = () => {
-    if (redirectParam && redirectParam.startsWith('/')) {
-      navigate(redirectParam, { replace: true });
-      return;
-    }
-    navigate('/', { replace: true });
-  };
-
   const focusFirstInvalid = (form: HTMLFormElement) => {
     window.setTimeout(() => {
       form.querySelector<HTMLElement>('[aria-invalid="true"], .has-error input')?.focus();
@@ -218,7 +210,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       else localStorage.removeItem(REMEMBER_KEY);
       signIn(res);
       toast.show(`Chào mừng ${res.user.fullName} quay trở lại!`, 'success');
-      safeRedirectAfterAuth();
+      navigate('/', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setApiError(`${err.message} (${err.code})`);
@@ -249,10 +241,13 @@ export function AuthPage({ mode }: AuthPageProps) {
         phone: normalizePhone(regForm.phone),
         email: regForm.email.trim(),
       };
-      const res = await authApi.register(payload);
-      signIn(res);
-      toast.show(`Đăng ký thành công! Xin chào ${res.user.fullName}.`, 'success');
-      safeRedirectAfterAuth();
+      await authApi.register(payload);
+      setUsername(payload.phone);
+      setPassword('');
+      setRegForm({ fullName: '', phone: '', email: '', password: '', confirmPassword: '' });
+      setRegErrors({});
+      toast.show('Đăng ký thành công! Vui lòng đăng nhập để tiếp tục.', 'success');
+      navigate('/login', { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         const msg = `${err.message} (${err.code})`;
