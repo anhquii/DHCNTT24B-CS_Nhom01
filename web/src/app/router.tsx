@@ -1,66 +1,75 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom'
-import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage'
-import { RequireAuth, RequireOwner } from '../features/uc-01-02-dang-nhap/RequireAuth'
-import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage'
-import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage'
-import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage'
-import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage'
-import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerRevenuePage'
-import { AppLayout } from './AppLayout'
-import { PlaceholderPage } from './PlaceholderPage'
-import { routes } from './routes'
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
+import { AccountPage } from './AccountPage';
+import { AppLayout } from './AppLayout';
+import { HomePage } from './HomePage';
+import { PlaceholderPage } from './PlaceholderPage';
+import { SupportPage } from './SupportPage';
+import { routes } from './routes';
 
 /**
- * Bảng route. Mỗi người thay PlaceholderPage bằng màn trong web/src/features/<uc>/ của mình.
+ * Bảng route khung chung. Mỗi nhánh feature/uc-* thay PlaceholderPage bằng màn UC tương ứng.
  */
 export const router = createBrowserRouter([
-  { path: routes.login, element: <AuthPage mode="login" /> },
-  { path: routes.register, element: <AuthPage mode="register" /> },
+  { path: routes.login, element: <PlaceholderPage title="Đăng nhập (UC-01)" /> },
+  { path: routes.register, element: <PlaceholderPage title="Đăng ký (UC-02)" /> },
   {
-    element: <AppLayout />,
+    element: (
+      <RequireLoggedIn>
+        <AppLayout />
+      </RequireLoggedIn>
+    ),
     children: [
-      { index: true, element: <Navigate to={routes.courtSchedule} replace /> },
-      { path: routes.courtSchedule, element: <SchedulePage /> },
+      { path: routes.home, element: <HomePage /> },
+      { path: routes.courts, element: <PlaceholderPage title="Lịch sân (UC-03)" /> },
+      { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
+      { path: routes.support, element: <SupportPage /> },
+      { path: routes.account, element: <AccountPage /> },
+      { path: routes.proPlan, element: <PlaceholderPage title="Gói Pro (UC-06)" /> },
       {
         path: routes.myBookings,
         element: (
           <RequireAuth>
-            <MyBookingsPage />
+            <PlaceholderPage title="Lịch đặt của tôi (UC-07)" />
           </RequireAuth>
         ),
       },
       {
-        path: routes.proPlan,
+        path: routes.bookingDetail,
         element: (
           <RequireAuth>
-            <ProMembershipPage />
+            <PlaceholderPage title="Chi tiết đơn đặt sân (UC-07/08)" />
           </RequireAuth>
         ),
       },
       {
-        path: routes.ownerSchedule,
+        path: routes.ownerDispatch,
         element: (
           <RequireOwner>
-            <PlaceholderPage title="Điều phối sân" />
+            <PlaceholderPage title="Điều phối sân (UC-09..13)" />
           </RequireOwner>
         ),
       },
       {
-        path: routes.ownerSettings,
+        path: routes.ownerCourts,
         element: (
           <RequireOwner>
-            <OwnerConfigPage />
+            <PlaceholderPage title="Cấu hình sân & giá (UC-14)" />
           </RequireOwner>
         ),
       },
       {
-        path: routes.ownerReports,
+        path: routes.ownerRevenue,
         element: (
           <RequireOwner>
-            <OwnerRevenuePage />
+            <PlaceholderPage title="Thống kê doanh thu (UC-15)" />
           </RequireOwner>
         ),
       },
+      { path: routes.ownerSchedule, element: <Navigate to={routes.ownerDispatch} replace /> },
+      { path: routes.ownerSettings, element: <Navigate to={routes.ownerCourts} replace /> },
+      { path: routes.ownerReports, element: <Navigate to={routes.ownerRevenue} replace /> },
+      { path: '*', element: <Navigate to={routes.home} replace /> },
     ],
   },
-])
+]);
