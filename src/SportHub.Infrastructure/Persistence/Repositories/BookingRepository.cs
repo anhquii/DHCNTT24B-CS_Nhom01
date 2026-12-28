@@ -31,6 +31,12 @@ public class BookingRepository : IBookingRepository
         => _db.Database.ExecuteSqlAsync(
             $"SELECT 1 FROM court WHERE id = ANY({courtIds.ToArray()}) ORDER BY id FOR NO KEY UPDATE", ct);
 
+    public Task<BookingOrder?> FindOrderByQrReferenceAsync(Guid userId, string qrReference, CancellationToken ct = default)
+        => _db.BookingOrders.AsNoTracking()
+            .Include(o => o.Items).ThenInclude(i => i.Slots)
+            .FirstOrDefaultAsync(o => o.UserId == userId
+                && _db.PaymentTransactions.Any(p => p.BookingOrderId == o.Id && p.QrReference == qrReference), ct);
+
     public void Add(BookingOrder order, PaymentTransaction payment)
     {
         _db.BookingOrders.Add(order);

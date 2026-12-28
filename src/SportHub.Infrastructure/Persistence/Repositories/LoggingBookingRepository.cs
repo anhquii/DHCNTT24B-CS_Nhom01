@@ -29,6 +29,9 @@ public class LoggingBookingRepository : IBookingRepository
     public Task LockCourtsAsync(IEnumerable<int> courtIds, CancellationToken ct = default)
         => _inner.LockCourtsAsync(courtIds, ct);
 
+    public Task<BookingOrder?> FindOrderByQrReferenceAsync(Guid userId, string qrReference, CancellationToken ct = default)
+        => _inner.FindOrderByQrReferenceAsync(userId, qrReference, ct);
+
     public void Add(BookingOrder order, PaymentTransaction payment)
     {
         // Không ghi mã nhận sân và QR vào log

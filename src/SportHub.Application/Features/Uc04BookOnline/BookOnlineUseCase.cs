@@ -36,7 +36,7 @@ public class BookOnlineUseCase
     {
         var tier = await GetTierAsync(userId, playDate, ct);
         var activeSlots = await _bookings.ListActiveSlotsAsync(playDate, ct);
-        var order = await BuildOrderAsync(userId, playDate, tier, selections, activeSlots, ct);
+        var order = await BuildOrderAsync(userId, playDate, tier, selections, activeSlots, null, ct);
 
         var taken = activeSlots.Select(s => (s.CourtId, s.SlotHour)).ToHashSet();
         if (selections.Any(s => s.SlotHours.Any(h => taken.Contains((s.CourtId, h)))))
@@ -49,16 +49,17 @@ public class BookOnlineUseCase
 
     /// <summary>
     /// Tạo đơn khi khách xác nhận đã thanh toán: kiểm lại từ đầu, khóa ô, cấp mã, lưu chứng từ trong một giao dịch.
-    /// UC-05 gọi hàm này. Trùng ô thì ném <see cref="SlotAlreadyTakenException"/> và không thu tiền.
+    /// UC-05 gọi hàm này. Gọi lại đúng <paramref name="qrReference"/> đã trả thì nhận đơn cũ, không thu thêm. Trùng ô thì ném <see cref="SlotAlreadyTakenException"/> và không thu tiền.
     /// </summary>
     public async Task<BookingOrder> CreateAsync(Guid userId, DateOnly playDate,
-        IReadOnlyCollection<CourtSelection> selections, bool payInFull, string qrReference, CancellationToken ct = default)
+        IReadOnlyCollection<CourtSelection> selections, bool payInFull, string qrReference, DateTimeOffset qrIssuedAt,
+        CancellationToken ct = default)
     {
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                return await CreateOnceAsync(userId, playDate, selections, payInFull, qrReference, ct);
+                return await CreateOnceAsync(userId, playDate, selections, payInFull, qrReference, qrIssuedAt, ct);
             }
             catch (CheckInCodeTakenException) when (attempt < MaxAttempts)
             {
@@ -68,7 +69,8 @@ public class BookOnlineUseCase
     }
 
     private async Task<BookingOrder> CreateOnceAsync(Guid userId, DateOnly playDate,
-        IReadOnlyCollection<CourtSelection> selections, bool payInFull, string qrReference, CancellationToken ct)
+        IReadOnlyCollection<CourtSelection> selections, bool payInFull, string qrReference, DateTimeOffset qrIssuedAt,
+        CancellationToken ct)
     {
         await _uow.BeginTransactionAsync(ct);
         try
@@ -77,8 +79,16 @@ public class BookOnlineUseCase
             // Khóa trước rồi mới đọc ô đã đặt, nếu không hai tab vẫn lọt BR-006 (file 04 mục 5)
             if (tier == MembershipTier.Free) await _accountLock.LockAsync(userId, ct);
             await _bookings.LockCourtsAsync(selections.Select(s => s.CourtId), ct);
+
+            // Tra sau khi khóa: hai lần bấm cùng lúc thì lần sau thấy đơn của lần trước
+            if (await _bookings.FindOrderByQrReferenceAsync(userId, qrReference, ct) is { } paid)
+            {
+                await _uow.RollbackAsync(ct); // không ghi gì, chỉ nhả khóa
+                return paid;
+            }
+
             var activeSlots = await _bookings.ListActiveSlotsAsync(playDate, ct);
-            var order = await BuildOrderAsync(userId, playDate, tier, selections, activeSlots, ct);
+            var order = await BuildOrderAsync(userId, playDate, tier, selections, activeSlots, qrIssuedAt, ct);
 
             var courtNumbers = await _bookings.GetCourtNumbersAsync(ct);
             order.ConfirmPayment(payInFull,
@@ -107,13 +117,18 @@ public class BookOnlineUseCase
     }
 
     private async Task<BookingOrder> BuildOrderAsync(Guid userId, DateOnly playDate, MembershipTier tier,
-        IReadOnlyCollection<CourtSelection> selections, IReadOnlyList<ActiveSlot> activeSlots, CancellationToken ct)
+        IReadOnlyCollection<CourtSelection> selections, IReadOnlyList<ActiveSlot> activeSlots,
+        DateTimeOffset? quotedAt, CancellationToken ct)
     {
+        var config = await _bookings.GetPricingConfigAsync(ct);
+        config.EnsureOpenForCustomers();
+        if (quotedAt is { } at) config.EnsureUnchangedSince(at);
+
         var courtNumbers = await _bookings.GetCourtNumbersAsync(ct);
         if (selections.Any(s => !courtNumbers.ContainsKey(s.CourtId)))
             throw new DomainException(ErrorCodes.InvalidInput, "Sân không tồn tại.");
 
         return BookingOrder.Create(userId, playDate, tier, selections, activeSlots,
-            await _bookings.GetPricingConfigAsync(ct), _clock.Now);
+            config, _clock.Now);
     }
 }

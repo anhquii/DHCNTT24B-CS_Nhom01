@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportHub.Api.Common;
 using SportHub.Application.Features.Uc04BookOnline;
-using SportHub.Domain.Entities;
 
 namespace SportHub.Api.Features.Uc04BookOnline;
 
@@ -25,7 +24,6 @@ public class OnlineBookingController : ApiControllerBase
         => await _bookOnline.ValidateAsync(
             Guid.Parse(User.FindFirstValue("sub")!),
             request.PlayDate!.Value,
-            // JSON [null] vẫn qua được DataAnnotations; đổi thành lựa chọn rỗng để Domain trả E-SportHub-018
-            request.Items.Select(i => new CourtSelection(i?.CourtId ?? 0, i?.SlotHours ?? [])).ToList(),
+            CourtSelectionRequest.ToSelections(request.Items),
             ct);
 }

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SportHub.Application.Abstractions;
 using SportHub.Application.Features.Uc04BookOnline;
+using SportHub.Application.Features.Uc05QrPayment;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
 using SportHub.Infrastructure.Persistence.Repositories;
@@ -57,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IBookingRepository>(sp => new LoggingBookingRepository(
             sp.GetRequiredService<BookingRepository>(), sp.GetRequiredService<ILogger<LoggingBookingRepository>>()));
         services.AddScoped<BookOnlineUseCase>();
+        services.AddScoped<PayBookingUseCase>();
         return services;
     }
 }
