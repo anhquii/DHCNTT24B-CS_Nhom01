@@ -3,8 +3,11 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using SportHub.Application.Abstractions;
 
 namespace SportHub.Tests.Integration;
 
@@ -17,8 +20,14 @@ public class ApiFactory : WebApplicationFactory<Program>
     public const string TestJwtKey = "test-only-signing-key-0123456789-abcdefghijklmnop";
 
     private readonly string _connectionString;
+    private readonly IClock? _clock;
 
-    public ApiFactory(string connectionString) => _connectionString = connectionString;
+    /// <param name="clock">Đồng hồ giả để kiểm mốc giờ; bỏ trống thì dùng giờ thật.</param>
+    public ApiFactory(string connectionString, IClock? clock = null)
+    {
+        _connectionString = connectionString;
+        _clock = clock;
+    }
 
     /// <summary>Client đã đăng nhập với vai trò cho trước, không cần tạo tài khoản.</summary>
     public HttpClient CreateClientAs(Guid userId, string role)
@@ -42,5 +51,6 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Qr:SigningKey", "test-only-qr-key-0123456789-abcdefghij");
         builder.UseSetting("Jwt:Issuer", "SportHub");
         builder.UseSetting("Jwt:Audience", "SportHub.Web");
+        if (_clock is not null) builder.ConfigureTestServices(s => s.AddSingleton(_clock));
     }
 }
