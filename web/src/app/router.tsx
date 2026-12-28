@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
+import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -11,8 +12,8 @@ import { routes } from './routes';
  * Bảng route khung chung. Mỗi nhánh feature/uc-* thay PlaceholderPage bằng màn UC tương ứng.
  */
 export const router = createBrowserRouter([
-  { path: routes.login, element: <PlaceholderPage title="Đăng nhập (UC-01)" /> },
-  { path: routes.register, element: <PlaceholderPage title="Đăng ký (UC-02)" /> },
+  { path: routes.login, element: <AuthPage mode="login" /> },
+  { path: routes.register, element: <AuthPage mode="register" /> },
   {
     element: (
       <RequireLoggedIn>
