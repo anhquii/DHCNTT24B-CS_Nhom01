@@ -5,6 +5,8 @@ namespace SportHub.Domain.Entities;
 /// <summary>Một dải giờ liên tiếp trên một sân trong đơn (BR-002). Thuộc aggregate <see cref="BookingOrder"/>.</summary>
 public class BookingCourtItem
 {
+    private const int DepositPercent = 20;
+
     private readonly List<BookingSlot> _slots = new();
 
     public Guid Id { get; private set; }
@@ -23,6 +25,9 @@ public class BookingCourtItem
     /// <summary>Thành tiền = tổng đơn giá snapshot các ô giờ (BR-004). Không lưu.</summary>
     public int Subtotal => _slots.Sum(s => s.AppliedUnitPrice);
 
+    /// <summary>Tiền cọc 20%. Luôn là số nguyên vì đơn giá là bội số 1.000 (BR-004). Không lưu.</summary>
+    public int DepositAmount => Subtotal * DepositPercent / 100;
+
     /// <summary>Hạng mục chưa bị hủy.</summary>
     public bool IsActive => ItemStatus is ItemStatus.Confirmed or ItemStatus.CheckedIn or ItemStatus.Completed;
 
@@ -40,6 +45,8 @@ public class BookingCourtItem
         EndTime = endTime;
         ItemStatus = ItemStatus.Confirmed;
     }
+
+    internal void RecordPayment(int amount) => ItemPaidAmount = amount;
 
     internal void AddSlot(DateOnly playDate, short slotHour, int appliedUnitPrice)
         => _slots.Add(new BookingSlot(Id, CourtId, playDate, slotHour, appliedUnitPrice));

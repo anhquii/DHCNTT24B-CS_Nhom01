@@ -20,6 +20,7 @@ public class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:SportHub", _connectionString);
         builder.UseSetting("Jwt:SigningKey", TestJwtKey);
+        builder.UseSetting("Qr:SigningKey", "test-only-qr-key-0123456789-abcdefghij");
         builder.UseSetting("Jwt:Issuer", "SportHub");
         builder.UseSetting("Jwt:Audience", "SportHub.Web");
     }
