@@ -67,7 +67,7 @@ export function OwnerDispatchPage() {
           openHour={schedule.openHour}
           closeHour={schedule.closeHour}
           courts={schedule.courts}
-          tier="REGULAR"
+          tier="FREE"
           role="OWNER"
           selected={selected}
           dateControl={
