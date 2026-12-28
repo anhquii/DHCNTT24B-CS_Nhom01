@@ -43,15 +43,5 @@ export const authApi = {
 
   me: async () => mapUser(await request<BackendAuthUserDto>('/auth/me')),
 
-  forgotPassword: (email: string) =>
-    request<{ message: string }>('/auth/forgot-password', {
-      method: 'POST',
-      json: { email },
-    }),
-
-  resetPassword: (email: string, otp: string, newPassword: string) =>
-    request<{ message: string }>('/auth/reset-password', {
-      method: 'POST',
-      json: { email, otp, newPassword },
-    }),
+  logout: () => request<void>('/auth/logout', { method: 'POST' }),
 };

@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../lib/client';
 import { bookingApi, type BookingFilter } from './bookingApi';
 import type { BookingOrderSummaryDto } from '../../lib/types';
 import { Alert, EmptyState, Loading } from '../../shared/Feedback';
-import { Button } from '../../shared/ui';
+import { Pagination } from '../../shared/Pagination';
 import { OrderCard } from './OrderCard';
 
 const PAGE_SIZE = 10;
@@ -15,14 +15,30 @@ const TABS: { key: BookingFilter; label: string }[] = [
   { key: 'history', label: 'Lịch sử' },
 ];
 
+function parsePage(raw: string | null): number {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 ? n : 1;
+}
+
 export function MyBookingsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parsePage(searchParams.get('page'));
   const [filter, setFilter] = useState<BookingFilter>('upcoming');
-  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [orders, setOrders] = useState<BookingOrderSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const setPageInUrl = useCallback(
+    (nextPage: number) => {
+      const next = new URLSearchParams(searchParams);
+      if (nextPage <= 1) next.delete('page');
+      else next.set('page', String(nextPage));
+      setSearchParams(next, { replace: false });
+    },
+    [searchParams, setSearchParams]
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -43,7 +59,7 @@ export function MyBookingsPage() {
 
   const handleTabChange = (next: BookingFilter) => {
     setFilter(next);
-    setPage(1);
+    if (page !== 1) setPageInUrl(1);
   };
 
   return (
@@ -88,29 +104,13 @@ export function MyBookingsPage() {
             {orders.map((o) => <OrderCard key={o.id} order={o} />)}
           </div>
 
-          {totalPages > 1 && (
-            <nav className="row-between" aria-label="Phân trang danh sách đơn">
-              <span className="muted small">
-                Trang {page} / {totalPages} · Tổng {totalCount} đơn
-              </span>
-              <div className="row-gap">
-                <Button
-                  variant="secondary"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  ← Trang trước
-                </Button>
-                <Button
-                  variant="secondary"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Trang sau →
-                </Button>
-              </div>
-            </nav>
-          )}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalCount={totalCount}
+            itemLabel="đơn"
+            onPageChange={setPageInUrl}
+          />
         </>
       )}
     </div>
