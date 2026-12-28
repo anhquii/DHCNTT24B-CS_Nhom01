@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
+import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerRevenuePage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -62,7 +63,7 @@ export const router = createBrowserRouter([
         path: routes.ownerRevenue,
         element: (
           <RequireOwner>
-            <PlaceholderPage title="Thống kê doanh thu (UC-15)" />
+            <OwnerRevenuePage />
           </RequireOwner>
         ),
       },

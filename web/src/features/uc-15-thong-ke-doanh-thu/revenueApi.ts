@@ -1,9 +1,7 @@
-import { apiFetch } from '../../lib/apiClient'
-import type { OwnerRevenueReportDto } from './types'
+import { request } from '../../lib/client';
+import type { OwnerRevenueReportDto } from '../../lib/types';
 
 export const revenueApi = {
-  report(fromDate: string, toDate: string): Promise<OwnerRevenueReportDto> {
-    const params = new URLSearchParams({ from: fromDate, to: toDate })
-    return apiFetch<OwnerRevenueReportDto>(`/api/owner/revenue?${params.toString()}`)
-  },
-}
+  revenue: (fromDate: string, toDate: string) =>
+    request<OwnerRevenueReportDto>(`/owner/revenue?from=${fromDate}&to=${toDate}`),
+};
