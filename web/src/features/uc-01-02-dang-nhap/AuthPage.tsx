@@ -128,7 +128,9 @@ export function AuthPage({ mode }: AuthPageProps) {
       else localStorage.removeItem(REMEMBER_KEY);
       signIn(res);
       toast.show(`Chào mừng ${res.user.fullName} quay trở lại!`, 'success');
-      navigate('/', { replace: true });
+      const safeRedirect = redirectParam && redirectParam.startsWith('/') ? redirectParam : null;
+      const defaultPath = res.user.role === 'OWNER' ? '/owner/dispatch' : '/courts';
+      navigate(safeRedirect ?? defaultPath, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         setApiError(`${err.message} (${err.code})`);

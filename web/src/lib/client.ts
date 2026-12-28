@@ -1,7 +1,13 @@
-import type { ErrorResponse } from './types';
+import {
+  ApiError as CoreApiError,
+  apiFetch,
+  getAccessToken,
+  refreshSession,
+  setAccessToken,
+  setSessionExpiredHandler,
+} from './apiClient';
 
-const BASE_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
-const TOKEN_KEY = 'sporthub.token';
+const API_PREFIX = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 
 export class ApiError extends Error {
   status: number;
@@ -16,57 +22,37 @@ export class ApiError extends Error {
   }
 }
 
+/** Access token chỉ giữ trong bộ nhớ (RAM) theo 04-Thiet-ke-ky-thuat mục 7; không lưu localStorage. */
 export const tokenStore = {
-  get: () => localStorage.getItem(TOKEN_KEY),
-  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
-  clear: () => localStorage.removeItem(TOKEN_KEY),
+  get: () => getAccessToken(),
+  set: (t: string) => setAccessToken(t),
+  clear: () => setAccessToken(null),
 };
 
-let onUnauthorized: (() => void) | null = null;
 export const setUnauthorizedHandler = (fn: (() => void) | null) => {
-  onUnauthorized = fn;
+  setSessionExpiredHandler(fn ?? (() => {}));
 };
+
+export { refreshSession };
 
 export async function request<T>(path: string, options: RequestInit & { json?: unknown } = {}): Promise<T> {
-  const headers = new Headers(options.headers);
+  const { json, ...rest } = options;
+  const headers = new Headers(rest.headers);
   headers.set('Accept', 'application/json');
-  const token = tokenStore.get();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
 
-  let body = options.body;
-  if (options.json !== undefined) {
+  let body = rest.body;
+  if (json !== undefined) {
     headers.set('Content-Type', 'application/json');
-    body = JSON.stringify(options.json);
+    body = JSON.stringify(json);
   }
 
-  let res: Response;
+  const fullPath = path.startsWith('/api/') ? path : `${API_PREFIX}${path}`;
   try {
-    res = await fetch(`${BASE_URL}${path}`, { credentials: 'include', ...options, headers, body });
-  } catch {
+    return await apiFetch<T>(fullPath, { ...rest, headers, body });
+  } catch (err) {
+    if (err instanceof CoreApiError) {
+      throw new ApiError(err.status, err.code, err.message, err.fieldErrors);
+    }
     throw new ApiError(0, 'NETWORK', 'Không kết nối được máy chủ. Vui lòng kiểm tra Backend đã chạy chưa.');
-  }
-
-  const text = await res.text();
-  const data = text ? safeJson(text) : null;
-
-  if (!res.ok) {
-    const err = (data ?? {}) as Partial<ErrorResponse> & {
-      title?: string;
-      detail?: string;
-      errorCode?: string;
-    };
-    if (res.status === 401 && token) onUnauthorized?.();
-    const code = err.code ?? err.errorCode ?? `HTTP_${res.status}`;
-    const message = err.message ?? err.detail ?? err.title ?? 'Đã có lỗi xảy ra.';
-    throw new ApiError(res.status, code, message, err.errors);
-  }
-  return data as T;
-}
-
-function safeJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
   }
 }
