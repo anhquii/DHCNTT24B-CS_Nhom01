@@ -167,7 +167,7 @@ export function BookingDetailPage() {
         <h2>Chi tiết các sân đã đặt ({order.items.length})</h2>
         <Table columns={columns} rows={order.items} rowKey={(i) => i.id} />
         <p className="muted small" style={{ marginTop: 12 }}>
-          Chính sách hủy: Hủy trước ≥ 08 giờ hoàn 100% số đã trả · Dưới 08 giờ giữ cọc 20% · Không thể hủy trong cửa sổ Check-in (15 phút trước giờ bắt đầu).
+          Chính sách hủy: Hủy trước ≥ 08 giờ hoàn 100% số đã trả · Dưới 08 giờ không hoàn tiền (0đ) · Không thể hủy trong cửa sổ Check-in (15 phút trước giờ bắt đầu).
         </p>
       </div>
 

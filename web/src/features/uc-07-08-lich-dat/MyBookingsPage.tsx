@@ -4,7 +4,10 @@ import { ApiError } from '../../lib/client';
 import { bookingApi, type BookingFilter } from './bookingApi';
 import type { BookingOrderSummaryDto } from '../../lib/types';
 import { Alert, EmptyState, Loading } from '../../shared/Feedback';
+import { Button } from '../../shared/ui';
 import { OrderCard } from './OrderCard';
+
+const PAGE_SIZE = 10;
 
 const TABS: { key: BookingFilter; label: string }[] = [
   { key: 'upcoming', label: 'Sắp tới' },
@@ -14,6 +17,9 @@ const TABS: { key: BookingFilter; label: string }[] = [
 
 export function MyBookingsPage() {
   const [filter, setFilter] = useState<BookingFilter>('upcoming');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
   const [orders, setOrders] = useState<BookingOrderSummaryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -22,15 +28,23 @@ export function MyBookingsPage() {
     setLoading(true);
     setError(null);
     try {
-      setOrders(await bookingApi.list(filter));
+      const res = await bookingApi.list(filter, page, PAGE_SIZE);
+      setOrders(res.items);
+      setTotalPages(res.totalPages);
+      setTotalCount(res.totalCount);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không tải được danh sách đơn đặt sân.');
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => { load(); }, [load]);
+
+  const handleTabChange = (next: BookingFilter) => {
+    setFilter(next);
+    setPage(1);
+  };
 
   return (
     <div className="stack">
@@ -50,7 +64,7 @@ export function MyBookingsPage() {
               role="tab"
               aria-selected={filter === t.key}
               className={`tab ${filter === t.key ? 'tab-active' : ''}`}
-              onClick={() => setFilter(t.key)}
+              onClick={() => handleTabChange(t.key)}
             >
               {t.label}
             </button>
@@ -69,9 +83,35 @@ export function MyBookingsPage() {
           action={<Link to="/courts" className="btn btn-primary">Tìm &amp; xem lịch sân</Link>}
         />
       ) : (
-        <div className="order-grid">
-          {orders.map((o) => <OrderCard key={o.id} order={o} />)}
-        </div>
+        <>
+          <div className="order-grid">
+            {orders.map((o) => <OrderCard key={o.id} order={o} />)}
+          </div>
+
+          {totalPages > 1 && (
+            <nav className="row-between" aria-label="Phân trang danh sách đơn">
+              <span className="muted small">
+                Trang {page} / {totalPages} · Tổng {totalCount} đơn
+              </span>
+              <div className="row-gap">
+                <Button
+                  variant="secondary"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  ← Trang trước
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Trang sau →
+                </Button>
+              </div>
+            </nav>
+          )}
+        </>
       )}
     </div>
   );
