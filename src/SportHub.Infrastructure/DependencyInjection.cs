@@ -9,6 +9,7 @@ using SportHub.Application.Features.Uc07MyBookings;
 using SportHub.Application.Features.Uc08CancelBooking;
 using SportHub.Application.Features.Uc14OwnerConfig;
 using SportHub.Application.Features.Uc15OwnerRevenue;
+using SportHub.Application.Features.Wallet;
 using SportHub.Domain.Events;
 using SportHub.Infrastructure.Events;
 using SportHub.Infrastructure.Identity;
@@ -71,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<ICancelBookingRepository, CancelBookingRepository>();
         services.AddScoped<IOwnerConfigRepository, OwnerConfigRepository>();
         services.AddScoped<IOwnerRevenueReadRepository, OwnerRevenueReadRepository>();
+        services.AddScoped<IWalletRepository, WalletRepository>();
         // TODO(UC-04/11, A): đăng ký IQrSigner
         return services;
     }

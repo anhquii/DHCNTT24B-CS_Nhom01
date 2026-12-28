@@ -25,6 +25,7 @@ public class SportHubDbContext : IdentityDbContext<AppUser, AppRole, Guid>
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
     public DbSet<MembershipOrder> MembershipOrders => Set<MembershipOrder>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

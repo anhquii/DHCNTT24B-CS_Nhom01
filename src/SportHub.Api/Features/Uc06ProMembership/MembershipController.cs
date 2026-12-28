@@ -35,6 +35,12 @@ public class MembershipController : ApiControllerBase
     public async Task<IActionResult> ConfirmPayment([FromBody] ConfirmProPaymentRequest request, CancellationToken ct)
         => Ok(await _useCase.ConfirmPaymentAsync(GetUserId(), request.QrReference, ct));
 
+    /// <summary>Thanh toán mua/gia hạn Gói Pro trực tiếp bằng số dư Thẻ SportHub.</summary>
+    [HttpPost("pay-wallet")]
+    [ProducesResponseType<ProPurchaseReceiptDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> PayWithWallet(CancellationToken ct)
+        => Ok(await _useCase.PayWithWalletAsync(GetUserId(), ct));
+
     private Guid GetUserId()
     {
         var sub = User.FindFirstValue("sub");
