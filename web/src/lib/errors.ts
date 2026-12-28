@@ -17,6 +17,10 @@ export const SRS_ERRORS = {
   'E-SportHub-012': 'Số điện thoại đã được đăng ký hoặc thông tin đăng nhập không đúng.',
   'E-SportHub-013': 'Đã vào thời gian nhận sân, không thể hủy trực tuyến.',
   'E-SportHub-014': 'Đơn giá phải là số nguyên dương và là bội số của 1.000 VNĐ.',
+  'E-SportHub-015': 'Số điện thoại hoặc email đã được đăng ký.',
+  'E-SportHub-016': 'Tài khoản tạm khóa do đăng nhập sai nhiều lần, vui lòng thử lại sau 5 phút.',
+  'E-SportHub-017': 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+  'E-SportHub-018': 'Dữ liệu nhập chưa hợp lệ, vui lòng kiểm tra các trường được đánh dấu.',
 } as const;
 
 export type SrsErrorCode = keyof typeof SRS_ERRORS;

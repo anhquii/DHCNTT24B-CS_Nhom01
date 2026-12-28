@@ -49,7 +49,7 @@ interface BackendScheduleResponse {
 }
 
 export function mapTier(raw: string): Tier {
-  return raw.toUpperCase() === 'PRO' ? 'PRO' : 'REGULAR';
+  return raw.toUpperCase() === 'PRO' ? 'PRO' : 'FREE';
 }
 
 export function mapRole(raw: string): Role {

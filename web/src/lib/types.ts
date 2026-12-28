@@ -1,7 +1,7 @@
 // ===== Kiểu dữ liệu khớp với SRS (02-SRS-SportHub-Dac-Ta-Logic.md) =====
 
 export type Role = 'CUSTOMER' | 'OWNER';
-export type Tier = 'REGULAR' | 'PRO';
+export type Tier = 'FREE' | 'PRO';
 
 /** 04 màu ô giờ (BR-007): Xám (PAST), Trắng (AVAILABLE), Vàng (selected cục bộ), Đỏ (BOOKED). Không có trạng thái HELD. */
 export type SlotStatus = 'AVAILABLE' | 'BOOKED' | 'PAST';
