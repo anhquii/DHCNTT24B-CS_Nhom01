@@ -7,6 +7,9 @@ public class BookingCourtItem
 {
     private const int DepositPercent = 20;
 
+    /// <summary>Nhận sân được từ 15 phút trước giờ bắt đầu (BR-009).</summary>
+    private static readonly TimeSpan CheckInWindow = TimeSpan.FromMinutes(15);
+
     private readonly List<BookingSlot> _slots = new();
 
     public Guid Id { get; private set; }
@@ -44,6 +47,14 @@ public class BookingCourtItem
         StartTime = startTime;
         EndTime = endTime;
         ItemStatus = ItemStatus.Confirmed;
+    }
+
+    /// <summary>Khách tại quầy nhận sân luôn khi đã vào cửa sổ nhận sân hoặc ô đang diễn ra (FR-010, D-01).</summary>
+    internal void CheckInIfOpen(DateTimeOffset now)
+    {
+        if (now < StartTime - CheckInWindow) return;
+        ItemStatus = ItemStatus.CheckedIn;
+        CheckedInAt = now;
     }
 
     internal void RecordPayment(int amount) => ItemPaidAmount = amount;
