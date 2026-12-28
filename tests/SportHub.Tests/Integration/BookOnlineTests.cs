@@ -61,7 +61,8 @@ public class BookOnlineTests : IAsyncLifetime
         Assert.Equal(288_000, order.ActiveRemainingAmount);
 
         var payment = await db.PaymentTransactions.SingleAsync(p => p.BookingOrderId == id);
-        Assert.Equal((TransactionType.DepositPay, 72_000, "QR-TEST"), (payment.TxType, payment.Amount, payment.QrReference));
+        Assert.Equal((TransactionType.DepositPay, 72_000), (payment.TxType, payment.Amount));
+        Assert.StartsWith("QR-", payment.QrReference);
     }
 
     [Fact]
@@ -191,7 +192,7 @@ public class BookOnlineTests : IAsyncLifetime
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<BookOnlineUseCase>()
-            .CreateAsync(user, _playDate, courts, payInFull: false, "QR-TEST");
+            .CreateAsync(user, _playDate, courts, payInFull: false, $"QR-{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
     }
 
     /// <summary>Trả null khi đặt được, ngược lại trả mã lỗi nghiệp vụ. Lỗi khác vẫn ném ra để test đỏ.</summary>
