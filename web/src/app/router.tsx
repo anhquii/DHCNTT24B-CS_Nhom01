@@ -1,25 +1,75 @@
-import { createBrowserRouter, Navigate } from 'react-router-dom'
-import { AppLayout } from './AppLayout'
-import { PlaceholderPage } from './PlaceholderPage'
-import { routes } from './routes'
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
+import { AccountPage } from './AccountPage';
+import { AppLayout } from './AppLayout';
+import { HomePage } from './HomePage';
+import { PlaceholderPage } from './PlaceholderPage';
+import { SupportPage } from './SupportPage';
+import { routes } from './routes';
 
 /**
- * Bảng route. Mỗi người thay PlaceholderPage bằng màn trong web/src/features/<uc>/ của mình.
- * TODO(UC-01/02): chặn route cần quyền, chuyển sang Đăng nhập rồi quay lại.
+ * Bảng route khung chung. Mỗi nhánh feature/uc-* thay PlaceholderPage bằng màn UC tương ứng.
  */
 export const router = createBrowserRouter([
-  { path: routes.login, element: <PlaceholderPage title="Đăng nhập" /> },
-  { path: routes.register, element: <PlaceholderPage title="Đăng ký" /> },
+  { path: routes.login, element: <PlaceholderPage title="Đăng nhập (UC-01)" /> },
+  { path: routes.register, element: <PlaceholderPage title="Đăng ký (UC-02)" /> },
   {
-    element: <AppLayout />,
+    element: (
+      <RequireLoggedIn>
+        <AppLayout />
+      </RequireLoggedIn>
+    ),
     children: [
-      { index: true, element: <Navigate to={routes.courtSchedule} replace /> },
-      { path: routes.courtSchedule, element: <PlaceholderPage title="Lịch sân" /> },
-      { path: routes.myBookings, element: <PlaceholderPage title="Lịch đặt của tôi" /> },
-      { path: routes.proPlan, element: <PlaceholderPage title="Mua Gói Pro" /> },
-      { path: routes.ownerSchedule, element: <PlaceholderPage title="Điều phối sân" /> },
-      { path: routes.ownerSettings, element: <PlaceholderPage title="Cấu hình" /> },
-      { path: routes.ownerReports, element: <PlaceholderPage title="Thống kê" /> },
+      { path: routes.home, element: <HomePage /> },
+      { path: routes.courts, element: <PlaceholderPage title="Lịch sân (UC-03)" /> },
+      { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
+      { path: routes.support, element: <SupportPage /> },
+      { path: routes.account, element: <AccountPage /> },
+      { path: routes.proPlan, element: <PlaceholderPage title="Gói Pro (UC-06)" /> },
+      {
+        path: routes.myBookings,
+        element: (
+          <RequireAuth>
+            <PlaceholderPage title="Lịch đặt của tôi (UC-07)" />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: routes.bookingDetail,
+        element: (
+          <RequireAuth>
+            <PlaceholderPage title="Chi tiết đơn đặt sân (UC-07/08)" />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: routes.ownerDispatch,
+        element: (
+          <RequireOwner>
+            <PlaceholderPage title="Điều phối sân (UC-09..13)" />
+          </RequireOwner>
+        ),
+      },
+      {
+        path: routes.ownerCourts,
+        element: (
+          <RequireOwner>
+            <PlaceholderPage title="Cấu hình sân & giá (UC-14)" />
+          </RequireOwner>
+        ),
+      },
+      {
+        path: routes.ownerRevenue,
+        element: (
+          <RequireOwner>
+            <PlaceholderPage title="Thống kê doanh thu (UC-15)" />
+          </RequireOwner>
+        ),
+      },
+      { path: routes.ownerSchedule, element: <Navigate to={routes.ownerDispatch} replace /> },
+      { path: routes.ownerSettings, element: <Navigate to={routes.ownerCourts} replace /> },
+      { path: routes.ownerReports, element: <Navigate to={routes.ownerRevenue} replace /> },
+      { path: '*', element: <Navigate to={routes.home} replace /> },
     ],
   },
-])
+]);
