@@ -24,4 +24,7 @@ public static class ErrorCodes
     public const string AccountLockedOut = "E-SportHub-016";
     public const string SessionExpired = "E-SportHub-017";
     public const string InvalidInput = "E-SportHub-018";
+    public const string UnderMaintenance = "E-SportHub-019";
+    public const string QrOutdated = "E-SportHub-020";
+    public const string MaintenanceRequired = "E-SportHub-021";
 }
