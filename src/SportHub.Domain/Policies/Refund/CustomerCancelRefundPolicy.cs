@@ -4,7 +4,7 @@ namespace SportHub.Domain.Policies.Refund;
 
 /// <summary>
 /// Chính sách hoàn tiền khi Khách hàng hủy (BR-010):
-/// còn từ 08 giờ trở lên hoàn 100% số đã trả; dưới 08 giờ giữ lại 20% thành tiền, hoàn phần dư.
+/// còn từ 08 giờ trở lên hoàn 100% số đã trả; dưới 08 giờ hoàn 0đ.
 /// </summary>
 public sealed class CustomerCancelRefundPolicy : IRefundPolicy
 {
@@ -17,7 +17,6 @@ public sealed class CustomerCancelRefundPolicy : IRefundPolicy
         if (item.StartTime - now >= FullRefundThreshold)
             return item.ItemPaidAmount;
 
-        var retained = (int)(item.Subtotal * 20L / 100L);
-        return Math.Clamp(item.ItemPaidAmount - retained, 0, item.ItemPaidAmount);
+        return 0;
     }
 }

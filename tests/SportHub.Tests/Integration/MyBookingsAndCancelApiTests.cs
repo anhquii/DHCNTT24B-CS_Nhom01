@@ -152,6 +152,73 @@ public class MyBookingsAndCancelApiTests : IAsyncLifetime
         Assert.Equal(2, detailAfter.Transactions.Count(t => t.TxType == "DEPOSIT_REFUND"));
     }
 
+    [Fact]
+    public async Task ConcurrentCancelItem_OnlyOneSucceedsAndRefundsOnce()
+    {
+        var userId = Guid.NewGuid();
+        var orderId = Guid.NewGuid();
+        var itemId = Guid.NewGuid();
+        var playDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
+        var startUtc = new DateTimeOffset(playDate.Year, playDate.Month, playDate.Day, 17, 0, 0, TimeSpan.FromHours(7)).ToUniversalTime();
+        var endUtc = startUtc.AddHours(2);
+
+        await using (var db = _fx.CreateContext())
+        {
+            await SeedUserAsync(db, userId, $"0934{Random.Shared.Next(100000, 999999)}", $"conc-{userId:N}@sporthub.vn", "Khách Song Song");
+            await db.Database.ExecuteSqlInterpolatedAsync($@"
+                INSERT INTO booking_order (id, user_id, play_date, booking_channel, applied_tier, check_in_code, is_code_active, qr_payload, created_at)
+                VALUES ({orderId}, {userId}, {playDate}, 'ONLINE', 'FREE', '077788', TRUE, 'QR-TEST-077788', {DateTimeOffset.UtcNow});
+
+                INSERT INTO booking_court_item (id, booking_order_id, court_id, start_time, end_time, item_paid_amount, refunded_amount, item_status)
+                VALUES ({itemId}, {orderId}, 3, {startUtc}, {endUtc}, 240000, 0, 'CONFIRMED');
+
+                INSERT INTO booking_slot (id, booking_court_item_id, court_id, play_date, slot_hour, applied_unit_price, is_active_slot)
+                VALUES
+                  ({Guid.NewGuid()}, {itemId}, 3, {playDate}, 17, 120000, TRUE),
+                  ({Guid.NewGuid()}, {itemId}, 3, {playDate}, 18, 120000, TRUE);
+            ");
+        }
+
+        using var c1 = _factory.CreateClient();
+        using var c2 = _factory.CreateClient();
+        var token = SignToken(userId, "CUSTOMER");
+        c1.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        c2.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        var results = await Task.WhenAll(
+            c1.PostAsync($"/api/bookings/me/{orderId}/items/{itemId}/cancel", null),
+            c2.PostAsync($"/api/bookings/me/{orderId}/items/{itemId}/cancel", null));
+
+        Assert.Equal(1, results.Count(r => r.StatusCode == HttpStatusCode.OK));
+        Assert.Equal(1, results.Count(r => r.StatusCode != HttpStatusCode.OK));
+
+        await using (var db = _fx.CreateContext())
+        {
+            var refundTxs = await db.PaymentTransactions
+                .Where(t => t.BookingCourtItemId == itemId && t.TxType == TransactionType.DepositRefund)
+                .ToListAsync();
+            Assert.Single(refundTxs);
+            Assert.Equal(240_000, refundTxs[0].Amount);
+        }
+    }
+
+    [Fact]
+    public async Task MyBookings_InvalidPageOrPageSize_Returns400E018()
+    {
+        var userId = Guid.NewGuid();
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", SignToken(userId, "CUSTOMER"));
+
+        var badPage = await _client.GetAsync("/api/bookings/me?page=0&pageSize=10");
+        Assert.Equal(HttpStatusCode.BadRequest, badPage.StatusCode);
+        using (var doc = JsonDocument.Parse(await badPage.Content.ReadAsStringAsync()))
+            Assert.Equal(ErrorCodes.InvalidInput, doc.RootElement.GetProperty("code").GetString());
+
+        var badSize = await _client.GetAsync("/api/bookings/me?page=1&pageSize=200");
+        Assert.Equal(HttpStatusCode.BadRequest, badSize.StatusCode);
+        using (var doc = JsonDocument.Parse(await badSize.Content.ReadAsStringAsync()))
+            Assert.Equal(ErrorCodes.InvalidInput, doc.RootElement.GetProperty("code").GetString());
+    }
+
     private static async Task SeedUserAsync(
         SportHub.Infrastructure.Persistence.SportHubDbContext db,
         Guid id, string phone, string email, string fullName)

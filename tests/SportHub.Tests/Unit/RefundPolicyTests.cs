@@ -63,7 +63,7 @@ public class RefundPolicyTests
     }
 
     [Fact]
-    public void CustomerCancelPolicy_OneSecondUnder8Hours_Retains20Percent()
+    public void CustomerCancelPolicy_OneSecondUnder8Hours_RefundsZero()
     {
         var start = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
         var under8h = start.AddHours(-8).AddSeconds(1);
@@ -73,11 +73,11 @@ public class RefundPolicyTests
         var policy = RefundPolicyFactory.For(CancelReason.Customer);
 
         Assert.Equal(0, policy.CalculateRefund(depositItem, under8h));
-        Assert.Equal(160_000, policy.CalculateRefund(fullPaidItem, under8h));
+        Assert.Equal(0, policy.CalculateRefund(fullPaidItem, under8h));
     }
 
     [Fact]
-    public void OwnerCancelPolicy_AlwaysRefunds100Percent_AndNoShowRetains20Percent()
+    public void OwnerCancelPolicy_AlwaysRefunds100Percent_AndNoShowRefundsZero()
     {
         var start = new DateTimeOffset(2026, 12, 20, 10, 0, 0, TimeSpan.Zero);
         var afterStart = start.AddMinutes(20);
@@ -91,7 +91,7 @@ public class RefundPolicyTests
         Assert.Equal(200_000, ownerPolicy.CalculateRefund(fullPaidItem, afterStart));
 
         Assert.Equal(0, noShowPolicy.CalculateRefund(depositItem, afterStart));
-        Assert.Equal(160_000, noShowPolicy.CalculateRefund(fullPaidItem, afterStart));
+        Assert.Equal(0, noShowPolicy.CalculateRefund(fullPaidItem, afterStart));
     }
 
     [Fact]

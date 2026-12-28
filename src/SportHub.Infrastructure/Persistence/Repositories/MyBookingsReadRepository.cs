@@ -21,7 +21,8 @@ public class MyBookingsReadRepository : IMyBookingsReadRepository
 
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderByDescending(o => o.CreatedAt)
+            .OrderByDescending(o => o.PlayDate)
+            .ThenByDescending(o => o.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Include(o => o.Items)

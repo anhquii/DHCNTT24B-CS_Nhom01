@@ -23,10 +23,12 @@ public class MyBookingsUseCase
         Guid userId, int page = 1, int pageSize = PagedResult<MyBookingSummaryDto>.DefaultPageSize,
         CancellationToken ct = default)
     {
-        var safePage = Math.Max(1, page);
-        var safeSize = Math.Clamp(pageSize, 1, PagedResult<MyBookingSummaryDto>.MaxPageSize);
+        if (page < 1 || pageSize < 1 || pageSize > PagedResult<MyBookingSummaryDto>.MaxPageSize)
+            throw new DomainException(
+                ErrorCodes.InvalidInput,
+                $"Tham số phân trang không hợp lệ (page >= 1, 1 <= pageSize <= {PagedResult<MyBookingSummaryDto>.MaxPageSize}).");
 
-        var paged = await _repo.ListByUserAsync(userId, safePage, safeSize, ct);
+        var paged = await _repo.ListByUserAsync(userId, page, pageSize, ct);
         var courtNames = await _repo.GetCourtNamesAsync(ct);
         var now = _clock.Now;
         var refundPolicy = RefundPolicyFactory.For(CancelReason.Customer);
