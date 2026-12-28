@@ -1,15 +1,21 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
+import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage';
+import { OwnerDispatchPage } from '../features/uc-03-lich-san/OwnerDispatchPage';
+import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage';
+import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage';
+import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPage';
+import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
+import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage';
 import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerRevenuePage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
-import { PlaceholderPage } from './PlaceholderPage';
 import { SupportPage } from './SupportPage';
 import { routes } from './routes';
 
 /**
- * Bảng route khung chung. Mỗi nhánh feature/uc-* thay PlaceholderPage bằng màn UC tương ứng.
+ * Bảng route toàn bài sau khi ghép đủ 6 nhánh UC (UC-01/02, UC-03, UC-06, UC-07/08, UC-14, UC-15).
  */
 export const router = createBrowserRouter([
   { path: routes.login, element: <AuthPage mode="login" /> },
