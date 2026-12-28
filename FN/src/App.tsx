@@ -1,6 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './auth/AuthContext';
-import { RequireAuth, RequireOwner } from './auth/RequireAuth';
+import { RequireAuth, RequireLoggedIn, RequireOwner } from './auth/RequireAuth';
 import { AppLayout } from './components/AppLayout';
 import { ToastProvider } from './components/Feedback';
 import { AccountPage } from './pages/AccountPage';
@@ -25,8 +25,14 @@ export function App() {
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/register" element={<AuthPage mode="register" />} />
 
-            {/* Các màn hình chính có Header & Footer */}
-            <Route element={<AppLayout />}>
+            {/* Các màn hình chính có Header & Footer — yêu cầu đăng nhập trước */}
+            <Route
+              element={
+                <RequireLoggedIn>
+                  <AppLayout />
+                </RequireLoggedIn>
+              }
+            >
               <Route path="/" element={<HomePage />} />
               <Route path="/courts" element={<SchedulePage />} />
               <Route path="/schedule" element={<Navigate to="/courts" replace />} />

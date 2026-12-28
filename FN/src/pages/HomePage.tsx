@@ -201,6 +201,15 @@ export function HomePage() {
   const [priceRules, setPriceRules] = useState<PriceRuleDto[]>([]);
 
   useEffect(() => {
+    document.documentElement.classList.add('home-no-scrollbar');
+    document.body.classList.add('home-no-scrollbar');
+    return () => {
+      document.documentElement.classList.remove('home-no-scrollbar');
+      document.body.classList.remove('home-no-scrollbar');
+    };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     Promise.all([scheduleApi.schedule(today), scheduleApi.priceRules()])
       .then(([sched, rules]) => {

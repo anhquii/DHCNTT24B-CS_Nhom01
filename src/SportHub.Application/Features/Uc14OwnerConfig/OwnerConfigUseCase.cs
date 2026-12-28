@@ -49,20 +49,28 @@ public class OwnerConfigUseCase
 
         var oldJson = JsonSerializer.Serialize(new { court.Name, court.Description });
         await _uow.BeginTransactionAsync(ct);
-        court.Update(name, description);
-        var newJson = JsonSerializer.Serialize(new { court.Name, court.Description });
+        try
+        {
+            court.Update(name, description);
+            var newJson = JsonSerializer.Serialize(new { court.Name, court.Description });
 
-        await _audit.WriteAsync(new AuditLog(
-            actorUserId,
-            actionType: "COURT_UPDATED",
-            entityName: "court",
-            entityId: court.Id.ToString(),
-            oldValueJson: oldJson,
-            newValueJson: newJson,
-            createdAt: _clock.Now), ct);
+            await _audit.WriteAsync(new AuditLog(
+                actorUserId,
+                actionType: "COURT_UPDATED",
+                entityName: "court",
+                entityId: court.Id.ToString(),
+                oldValueJson: oldJson,
+                newValueJson: newJson,
+                createdAt: _clock.Now), ct);
 
-        await _uow.CommitAsync(ct);
-        return ToCourtDto(court);
+            await _uow.CommitAsync(ct);
+            return ToCourtDto(court);
+        }
+        catch
+        {
+            await _uow.RollbackAsync(ct);
+            throw;
+        }
     }
 
     public async Task<SystemPricingConfigDto> GetPricingConfigAsync(CancellationToken ct = default)
@@ -81,17 +89,25 @@ public class OwnerConfigUseCase
 
         var now = _clock.Now;
         await _uow.BeginTransactionAsync(ct);
-        cfg.Update(
-            input.OpenHour, input.CloseHour, input.PeakStartHour, input.PeakEndHour,
-            input.NormalPriceFree, input.PeakPriceFree, input.NormalPricePro, input.PeakPricePro,
-            input.ProPlanPrice, input.ProDurationDays, now);
+        try
+        {
+            cfg.Update(
+                input.OpenHour, input.CloseHour, input.PeakStartHour, input.PeakEndHour,
+                input.NormalPriceFree, input.PeakPriceFree, input.NormalPricePro, input.PeakPricePro,
+                input.ProPlanPrice, input.ProDurationDays, now);
 
-        var newJson = SerializePricingSnapshot(cfg);
+            var newJson = SerializePricingSnapshot(cfg);
 
-        await _events.PublishAsync(new PricingConfigChanged(actorUserId, oldJson, newJson, now), ct);
-        await _uow.CommitAsync(ct);
+            await _events.PublishAsync(new PricingConfigChanged(actorUserId, oldJson, newJson, now), ct);
+            await _uow.CommitAsync(ct);
 
-        return ToPricingDto(cfg);
+            return ToPricingDto(cfg);
+        }
+        catch
+        {
+            await _uow.RollbackAsync(ct);
+            throw;
+        }
     }
 
     public static void ValidatePricingInput(UpdatePricingConfigInput input)

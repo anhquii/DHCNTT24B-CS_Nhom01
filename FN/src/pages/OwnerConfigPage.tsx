@@ -126,11 +126,9 @@ export function OwnerConfigPage() {
 
     setSavingPrices(true);
     try {
-      const saved = await ownerApi.updatePriceRules(rules);
-      setRules(saved);
       if (pricingConfig) {
-        const normalRule = saved.find((r) => !r.isPeak);
-        const peakRule = saved.find((r) => r.isPeak);
+        const normalRule = rules.find((r) => !r.isPeak);
+        const peakRule = rules.find((r) => r.isPeak);
         const updatedCfg = await ownerApi.updatePricingConfig({
           ...pricingConfig,
           normalPriceFree: normalRule?.regularPrice ?? pricingConfig.normalPriceFree,
@@ -142,6 +140,8 @@ export function OwnerConfigPage() {
         });
         setPricingConfig(updatedCfg);
       }
+      const saved = await ownerApi.updatePriceRules(rules);
+      setRules(saved);
       toast.show('Đã cập nhật bảng giá, khung giờ và phí Gói Pro toàn hệ thống!', 'success');
     } catch (err) {
       toast.show(err instanceof ApiError ? `${err.message} (${err.code})` : 'Lưu bảng giá thất bại.', 'error');

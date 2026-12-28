@@ -5360,3 +5360,17 @@ p {
     justify-content: center;
   }
 }
+
+/* Ẩn thanh cuộn trình duyệt ở trang chủ nhưng vẫn cho phép cuộn chuột */
+html.home-no-scrollbar,
+body.home-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html.home-no-scrollbar::-webkit-scrollbar,
+body.home-no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}

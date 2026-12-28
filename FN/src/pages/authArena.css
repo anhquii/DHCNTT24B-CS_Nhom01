@@ -513,6 +513,11 @@
   box-shadow: 0 0 0 3px rgba(16, 230, 118, 0.14);
 }
 
+.sh-input-shell:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus, #1d4ed8);
+  outline-offset: 2px;
+}
+
 .sh-input-shell.has-error {
   border-color: rgba(248, 113, 113, 0.78);
   background: rgba(239, 68, 68, 0.08);
@@ -553,6 +558,19 @@
 
 .sh-input-shell input::placeholder {
   color: rgba(186, 204, 197, 0.48);
+}
+
+/* Chặn Chrome/Edge autofill tô nền trắng bên trong ô nhập tối màu */
+.sh-input-shell input:-webkit-autofill,
+.sh-input-shell input:-webkit-autofill:hover,
+.sh-input-shell input:-webkit-autofill:focus,
+.sh-input-shell input:-webkit-autofill:active {
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  background-color: transparent !important;
+  transition: background-color 999999s ease-in-out 0s;
 }
 
 .sh-eye-btn {
