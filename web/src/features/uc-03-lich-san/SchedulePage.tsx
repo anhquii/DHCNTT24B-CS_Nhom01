@@ -1,229 +1,296 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ArrowClockwise, CalendarBlank, Trash } from '@phosphor-icons/react'
-import { ApiError } from '../../lib/apiClient'
-import { addDaysIso, formatDateVn, formatMoney, getTodayIso, pad2, slotKey } from './format'
-import { scheduleApi } from './scheduleApi'
-import styles from './SchedulePage.module.css'
-import { SlotGrid } from './SlotGrid'
-import type { PriceRuleDto, ScheduleDto, SelectedSlot, Tier } from './types'
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ApiError } from '../../lib/client';
+import { scheduleApi } from './scheduleApi';
+import type { PriceRuleDto, ScheduleDto } from '../../lib/types';
+import { useAuth } from '../../auth/AuthContext';
+import { Alert, EmptyState, Loading, useToast } from '../../shared/Feedback';
+import { SlotGrid, slotKey, type SelectedSlot } from './SlotGrid';
+import { Button, DatePicker, MoneyText, useLiveToday } from '../../shared/ui';
+import { BOOKING_WINDOW_DAYS, addDays, clampIsoDate, formatDate, hourRange } from '../../lib/format';
 
-type PeriodFilter = 'all' | 'morning' | 'afternoon' | 'evening'
+const REFRESH_INTERVAL_MS = 30_000;
 
 export function SchedulePage() {
-  const today = getTodayIso()
-  const [date, setDate] = useState<string>(today)
-  const [tier, setTier] = useState<Tier>('REGULAR')
-  const [period, setPeriod] = useState<PeriodFilter>('all')
+  const { user } = useAuth();
+  const toast = useToast();
+  const showToast = toast.show;
+  const [searchParams] = useSearchParams();
+  const courtQuery = searchParams.get('q') ?? '';
+  // Hôm nay/thời hạn đặt luôn trượt theo thời gian thực, kể cả khi trang mở qua nửa đêm.
+  const today = useLiveToday();
+  const maxDate = addDays(today, BOOKING_WINDOW_DAYS);
 
-  const [schedule, setSchedule] = useState<ScheduleDto | null>(null)
-  const [priceRules, setPriceRules] = useState<PriceRuleDto[]>([])
-  const [selected, setSelected] = useState<SelectedSlot[]>([])
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
-
-  const loadData = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const [sched, rules] = await Promise.all([scheduleApi.schedule(date, tier), scheduleApi.priceRules()])
-      setSchedule(sched)
-      setPriceRules(rules)
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(`[${err.code}] ${err.message}`)
-      } else {
-        setError('Không thể tải lịch sân lúc này. Vui lòng kiểm tra kết nối máy chủ.')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [date, tier])
-
+  const [date, setDate] = useState(() => clampIsoDate(searchParams.get('date') ?? today, today, maxDate));
+  const requestedPeriod = searchParams.get('period');
+  const periodFilter = requestedPeriod === 'morning' || requestedPeriod === 'afternoon' || requestedPeriod === 'evening'
+    ? requestedPeriod
+    : 'all';
+  const [activeCourtId, setActiveCourtId] = useState<number>(1);
+  const [schedule, setSchedule] = useState<ScheduleDto | null>(null);
+  const [priceRules, setPriceRules] = useState<PriceRuleDto[]>([]);
+  const showPriceBoard = searchParams.get('pricing') === '1';
+  const [selected, setSelected] = useState<SelectedSlot[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const selectedRef = useRef<SelectedSlot[]>([]);
   useEffect(() => {
-    void loadData()
-  }, [loadData])
+    selectedRef.current = selected;
+  }, [selected]);
 
-  const handleDateChange = (nextDate: string) => {
-    setDate(nextDate)
-    setSelected([])
-    setNotice(null)
-  }
+  const load = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      const silent = opts?.silent ?? false;
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        const [s, rules] = await Promise.all([
+          scheduleApi.schedule(date),
+          scheduleApi.priceRules(),
+        ]);
+        setSchedule(s);
+        setPriceRules(rules);
+        if (!silent) {
+          setSelected([]);
+        } else {
+          // Cập nhật ngầm: giữ các khung giờ đã chọn còn trống, bỏ khung giờ vừa bị người khác đặt.
+          const prev = selectedRef.current;
+          const pruned = prev.flatMap((sel) => {
+            const slot = s.courts
+              .find((c) => c.courtId === sel.courtId)
+              ?.slots.find((x) => x.hour === sel.hour);
+            return slot?.status === 'AVAILABLE' ? [{ ...sel, price: slot.price }] : [];
+          });
+          if (pruned.length !== prev.length) {
+            showToast('Lịch vừa cập nhật: một số khung giờ đã chọn không còn trống nên đã được bỏ chọn.', 'warning');
+          }
+          selectedRef.current = pruned;
+          setSelected(pruned);
+        }
 
-  const handleToggleSlot = (slot: SelectedSlot) => {
-    setNotice(null)
-    const key = slotKey(slot.courtId, slot.hour)
-    setSelected((prev) => {
-      const exists = prev.some((s) => slotKey(s.courtId, s.hour) === key)
-      return exists ? prev.filter((s) => slotKey(s.courtId, s.hour) !== key) : [...prev, slot]
-    })
-  }
+        if (!silent) {
+          const q = courtQuery.trim().toLowerCase();
+          if (q && s.courts.length > 0) {
+            const matched = s.courts.find((c) => c.courtName.toLowerCase().includes(q));
+            if (matched) setActiveCourtId(matched.courtId);
+          }
+        }
+      } catch (err) {
+        if (!silent) setError(err instanceof ApiError ? err.message : 'Không tải được lịch sân.');
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [date, courtQuery, showToast],
+  );
 
-  const totalAmount = selected.reduce((sum, s) => sum + s.price, 0)
+  useEffect(() => { void load(); }, [load]);
 
-  return (
-    <div className={styles.page}>
-      <header className={styles.header}>
+  // Thời gian thực: tự làm mới lịch mỗi 30 giây và khi quay lại tab/cửa sổ.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load({ silent: true });
+    };
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') void load({ silent: true });
+    }, REFRESH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [load]);
+
+  const handleDateChange = (next: string) => setDate(clampIsoDate(next, today, maxDate));
+
+  const toggleSlot = (slot: SelectedSlot) => {
+    const k = slotKey(slot.courtId, slot.hour);
+    setSelected((prev) =>
+      prev.some((x) => slotKey(x.courtId, x.hour) === k)
+        ? prev.filter((x) => slotKey(x.courtId, x.hour) !== k)
+        : [...prev, slot]
+    );
+  };
+
+  const totalSelected = selected.reduce((sum, s) => sum + s.price, 0);
+
+  // Gom theo sân + sắp xếp theo giờ để thanh tóm tắt dễ quét, thay vì liệt kê
+  // lặp tên sân cho từng khung giờ theo thứ tự bấm chọn.
+  const selectedGrouped = [...selected]
+    .sort((a, b) => a.courtId - b.courtId || a.hour - b.hour)
+    .reduce<{ courtId: number; courtName: string; slots: SelectedSlot[] }[]>((groups, slot) => {
+      const group = groups.find((g) => g.courtId === slot.courtId);
+      if (group) group.slots.push(slot);
+      else groups.push({ courtId: slot.courtId, courtName: slot.courtName, slots: [slot] });
+      return groups;
+    }, []);
+
+  const selectionPanel = (
+    <aside className="booking-selection-card" aria-label="Chi tiết khung giờ đã chọn">
+      <div className="booking-selection-heading">
         <div>
-          <h1 className={styles.title}>Lịch sân cầu lông</h1>
-          <p className={styles.subtitle}>
-            Xem khung giờ trống theo ngày ({formatDateVn(date)}) và bảng giá chuẩn SportHub.
-          </p>
+          <h2>Chi tiết đặt sân</h2>
+          <span>{formatDate(schedule?.date ?? date)}</span>
         </div>
-
-        <button type="button" className={styles.btn} onClick={() => void loadData()}>
-          <ArrowClockwise size={16} aria-hidden="true" />
-          <span>Tải lại lịch</span>
-        </button>
-      </header>
-
-      <div className={styles.toolbar}>
-        <div className={styles.controlGroup}>
-          <CalendarBlank size={18} aria-hidden="true" />
-          <input
-            type="date"
-            aria-label="Chọn ngày xem lịch"
-            className={styles.dateInput}
-            min={today}
-            value={date}
-            onChange={(e) => handleDateChange(e.target.value)}
-          />
-          <button
-            type="button"
-            className={`${styles.btn} ${date === today ? styles.btnActive : ''}`}
-            onClick={() => handleDateChange(today)}
-          >
-            Hôm nay
+        {selected.length > 0 && (
+          <button type="button" className="booking-clear-link" onClick={() => setSelected([])}>
+            Xóa hết
           </button>
-          <button
-            type="button"
-            className={`${styles.btn} ${date === addDaysIso(today, 1) ? styles.btnActive : ''}`}
-            onClick={() => handleDateChange(addDaysIso(today, 1))}
-          >
-            Ngày mai
-          </button>
-        </div>
-
-        <div className={styles.controlGroup} role="group" aria-label="Lọc buổi">
-          {(
-            [
-              ['all', 'Cả ngày'],
-              ['morning', 'Sáng'],
-              ['afternoon', 'Chiều'],
-              ['evening', 'Tối'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              className={`${styles.btn} ${period === key ? styles.btnActive : ''}`}
-              onClick={() => setPeriod(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <div className={styles.controlGroup} role="group" aria-label="Xem giá theo hạng">
-          <button
-            type="button"
-            className={`${styles.btn} ${tier === 'REGULAR' ? styles.btnActive : ''}`}
-            onClick={() => setTier('REGULAR')}
-          >
-            Giá Thường
-          </button>
-          <button
-            type="button"
-            className={`${styles.btn} ${tier === 'PRO' ? styles.btnActive : ''}`}
-            onClick={() => setTier('PRO')}
-          >
-            Giá Pro
-          </button>
-        </div>
+        )}
       </div>
 
-      {notice && (
-        <div className={styles.alert} role="alert">
-          <span>{notice}</span>
-          <button type="button" className={styles.btn} onClick={() => setNotice(null)}>
-            Đóng
-          </button>
-        </div>
-      )}
-
-      {error && (
-        <div className={`${styles.alert} ${styles.alertError}`} role="alert">
-          <span>{error}</span>
-          <button type="button" className={styles.btn} onClick={() => void loadData()}>
-            Thử lại
-          </button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className={styles.stateBox}>Đang tải lưới giờ sân...</div>
-      ) : schedule ? (
-        <SlotGrid
-          date={schedule.date}
-          openHour={schedule.openHour}
-          closeHour={schedule.closeHour}
-          courts={schedule.courts}
-          tier={tier}
-          role="CUSTOMER"
-          selected={selected}
-          periodFilter={period}
-          onToggle={handleToggleSlot}
-          onRejected={(code, msg) => setNotice(`[${code}] ${msg}`)}
-        />
-      ) : (
-        <div className={styles.stateBox}>Chưa có dữ liệu lịch sân cho ngày {formatDateVn(date)}.</div>
-      )}
-
-      {selected.length > 0 && (
-        <section className={styles.selectionBar} aria-label="Khung giờ đang chọn">
-          <div className={styles.selectionMeta}>
-            <strong>Đã chọn {selected.length} khung giờ:</strong>
-            <span>
-              {selected.map((s) => `${s.courtName} (${pad2(s.hour)}:00–${pad2(s.hour + 1)}:00)`).join(', ')}
-            </span>
-          </div>
-          <div className={styles.controlGroup}>
-            <span className={styles.selectionTotal}>{formatMoney(totalAmount)}</span>
-            <button type="button" className={styles.btn} onClick={() => setSelected([])}>
-              <Trash size={16} aria-hidden="true" />
-              <span>Bỏ chọn</span>
-            </button>
-          </div>
-        </section>
-      )}
-
-      {priceRules.length > 0 && (
-        <section className={styles.priceCard}>
-          <h2 className={styles.sectionTitle}>Bảng giá khung giờ</h2>
-          <table className={styles.priceTable}>
-            <thead>
-              <tr>
-                <th>Khung giờ</th>
-                <th>Thời gian</th>
-                <th>Khách Thường</th>
-                <th>Thành viên Pro</th>
-              </tr>
-            </thead>
-            <tbody>
-              {priceRules.map((rule) => (
-                <tr key={rule.id}>
-                  <td>{rule.name}</td>
-                  <td>
-                    {pad2(rule.startHour)}:00 – {pad2(rule.endHour)}:00
-                  </td>
-                  <td>{formatMoney(rule.regularPrice)}</td>
-                  <td>{formatMoney(rule.proPrice)}</td>
-                </tr>
+      <div className="booking-selection-list" aria-live="polite">
+        {selectedGrouped.length === 0 ? (
+          <div className="booking-selection-empty">Chọn khung giờ còn trống để xem chi tiết tại đây.</div>
+        ) : selectedGrouped.map((group) => (
+          <section className="booking-court-group" key={group.courtId}>
+            <div className="booking-court-group-head">
+              <strong>{group.courtName}</strong>
+              <MoneyText value={group.slots.reduce((sum, slot) => sum + slot.price, 0)} />
+            </div>
+            <div className="booking-slot-chips">
+              {group.slots.map((slot) => (
+                <button
+                  type="button"
+                  className="booking-slot-chip"
+                  key={slotKey(slot.courtId, slot.hour)}
+                  onClick={() => toggleSlot(slot)}
+                  aria-label={`Bỏ chọn ${slot.courtName} ${hourRange(slot.hour, slot.hour + 1)}`}
+                  title="Bấm để bỏ chọn khung giờ"
+                >
+                  {hourRange(slot.hour, slot.hour + 1)} <span aria-hidden="true">×</span>
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="booking-selection-totals">
+        <div><span>Số sân đã chọn</span><strong>{selectedGrouped.length} sân</strong></div>
+        <div><span>Tổng thời lượng</span><strong>{selected.length} giờ</strong></div>
+        <div className="booking-grand-total"><span>Tạm tính</span><strong><MoneyText value={totalSelected} /></strong></div>
+      </div>
+      <Button
+        className="booking-submit-button"
+        disabled={selected.length === 0}
+        onClick={() => toast.show('Chức năng Đặt sân trực tuyến (UC-04) do Nhóm trưởng (A) tích hợp từ dữ liệu SlotGrid này.', 'info')}
+      >
+        Đặt sân{selected.length > 0 ? ` (${selected.length}h)` : ''}
+      </Button>
+      <p className="booking-selection-note">Bấm vào khung giờ đã chọn để bỏ chọn.</p>
+    </aside>
+  );
+
+  const dateControl = (
+    <div className="date-toolbar date-toolbar-inline">
+      <DatePicker value={date} onChange={handleDateChange} min={today} max={maxDate} label="Ngày chơi" />
+    </div>
+  );
+
+  return (
+    <div className="stack">
+      {error && <Alert tone="error" title="Lỗi tải lịch">{error}</Alert>}
+
+      {/* Thanh bảng giá theo khung giờ & hạng thẻ (UC-03) */}
+      {priceRules.length > 0 && (
+        <section className="price-board-bar" aria-label="Bảng giá thuê sân cầu lông">
+          <div className="price-board-summary">
+            <div className="price-board-badge-group">
+              <span className="badge badge-info">Bảng giá niêm yết</span>
+              <span className="price-board-tier-note">
+                Đang áp dụng giá:{' '}
+                <strong>
+                  {schedule?.tier === 'PRO' ? 'Hội viên PRO' : 'Khách Thường'}
+                </strong>
+              </span>
+            </div>
+            <div className="price-board-pills">
+              {priceRules.map((rule) => (
+                <span
+                  key={rule.id}
+                  className={`price-rule-pill ${rule.isPeak ? 'is-peak' : 'is-regular'}`}
+                >
+                  <strong>{rule.name}</strong> ({rule.startHour}:00–{rule.endHour}:00):{' '}
+                  <MoneyText
+                    value={schedule?.tier === 'PRO' ? rule.proPrice : rule.regularPrice}
+                  />
+                  /giờ
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {showPriceBoard && (
+            <div className="price-board-table-wrap">
+              <table className="table price-compare-table">
+                <thead>
+                  <tr>
+                    <th>Khung giờ áp dụng</th>
+                    <th>Khung thời gian</th>
+                    <th style={{ textAlign: 'right' }}>Giá gói Thường</th>
+                    <th style={{ textAlign: 'right' }}>Giá Gói Pro</th>
+                    <th style={{ textAlign: 'right' }}>Tiết kiệm</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {priceRules.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <strong>{r.name}</strong>{' '}
+                        {r.isPeak && <span className="badge badge-warning">Cao điểm</span>}
+                      </td>
+                      <td>
+                        {String(r.startHour).padStart(2, '0')}:00 –{' '}
+                        {String(r.endHour).padStart(2, '0')}:00
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <MoneyText value={r.regularPrice} />/giờ
+                      </td>
+                      <td style={{ textAlign: 'right', color: 'var(--color-primary)', fontWeight: 700 }}>
+                        <MoneyText value={r.proPrice} />/giờ
+                      </td>
+                      <td style={{ textAlign: 'right', color: 'var(--color-info)', fontWeight: 600 }}>
+                        -<MoneyText value={r.regularPrice - r.proPrice} />/giờ
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       )}
+
+      {loading && !schedule ? (
+        <Loading text="Đang tải lịch sân..." />
+      ) : !schedule || schedule.courts.length === 0 ? (
+        <EmptyState title="Chưa có dữ liệu sân" description="Vui lòng thử lại sau." />
+      ) : (
+        <div style={{ opacity: loading ? 0.65 : 1, transition: 'opacity 0.15s ease' }}>
+          <SlotGrid
+            date={schedule.date}
+            openHour={schedule.openHour}
+            closeHour={schedule.closeHour}
+            courts={schedule.courts}
+            tier={schedule.tier}
+            role={user?.role ?? 'CUSTOMER'}
+            selected={selected}
+            activeCourtId={activeCourtId}
+            onSelectCourt={setActiveCourtId}
+            selectionPanel={selectionPanel}
+            dateControl={dateControl}
+            onToggle={toggleSlot}
+            onRejected={(code, msg) => toast.show(`${msg} (${code})`, 'warning')}
+            periodFilter={periodFilter}
+          />
+        </div>
+      )}
+
     </div>
-  )
+  );
 }
