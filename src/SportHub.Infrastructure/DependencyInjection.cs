@@ -45,7 +45,10 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IClock, SystemClock>();
-        // TODO(UC-01/02, B): đăng ký IAccountService, ITokenService, IRefreshTokenRepository
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
 
         services.AddSingleton<IQrSigner>(new HmacQrSigner(config["Qr:SigningKey"]));
         services.AddScoped<IAccountLock, AccountLock>();
