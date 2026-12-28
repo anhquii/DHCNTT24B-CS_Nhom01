@@ -6,7 +6,7 @@ import { sharedScheduleApi as scheduleApi } from '../../lib/mappers';
 import type { CourtDto, PriceRuleDto, SystemPricingConfigDto } from '../../lib/types';
 import { SRS_ERRORS, isValidPriceMultiple } from '../../lib/errors';
 import { Alert, Loading, Modal, useToast } from '../../shared/Feedback';
-import { Button, Field, MoneyText, StatusBadge, Table, type Column } from '../../shared/ui';
+import { Button, Field, MoneyText, Table, type Column } from '../../shared/ui';
 
 export function OwnerConfigPage() {
   const toast = useToast();
@@ -22,7 +22,6 @@ export function OwnerConfigPage() {
   const [editingCourt, setEditingCourt] = useState<CourtDto | null>(null);
   const [courtName, setCourtName] = useState('');
   const [courtDesc, setCourtDesc] = useState('');
-  const [courtActive, setCourtActive] = useState(true);
   const [savingCourt, setSavingCourt] = useState(false);
 
   const load = useCallback(async () => {
@@ -53,7 +52,6 @@ export function OwnerConfigPage() {
     setEditingCourt(court);
     setCourtName(court.name);
     setCourtDesc(court.description ?? '');
-    setCourtActive(court.isActive !== false);
   };
 
   const handleSaveCourt = async (e: FormEvent) => {
@@ -64,7 +62,7 @@ export function OwnerConfigPage() {
       const updated = await ownerApi.updateCourt(editingCourt.id, {
         name: courtName,
         description: courtDesc,
-        isActive: courtActive,
+        isActive: editingCourt.isActive ?? true,
       });
       setCourts((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       setEditingCourt(null);
@@ -160,13 +158,6 @@ export function OwnerConfigPage() {
       render: (c) => <span className="muted">{c.description || '–'}</span>,
     },
     {
-      key: 'status',
-      header: 'Trạng thái vận hành',
-      render: (c) => (
-        <StatusBadge status={c.isActive === false ? 'MAINTENANCE' : 'ACTIVE'} />
-      ),
-    },
-    {
       key: 'action',
       header: 'Thao tác',
       align: 'right',
@@ -180,8 +171,6 @@ export function OwnerConfigPage() {
 
   if (loading) return <Loading text="Đang tải cấu hình hệ thống sân..." />;
 
-  const activeCourtsCount = courts.filter((c) => c.isActive !== false).length;
-
   return (
     <div className="stack">
       <div className="page-banner">
@@ -191,7 +180,7 @@ export function OwnerConfigPage() {
           </span>
           <h1>Cấu hình Sân &amp; Bảng giá</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Quản lý trạng thái hoạt động của 6 sân cầu lông tiêu chuẩn và điều chỉnh đơn giá Giờ thường / Giờ cao điểm.
+            Quản lý thông tin 6 sân cầu lông tiêu chuẩn và điều chỉnh đơn giá Giờ thường / Giờ cao điểm.
           </p>
         </div>
         <div className="row-gap">
@@ -210,9 +199,9 @@ export function OwnerConfigPage() {
       <section className="card stack">
         <div className="owner-section-head">
           <div>
-            <h2>Danh sách 6 sân cầu lông ({activeCourtsCount}/{courts.length} đang mở đặt)</h2>
+            <h2>Danh sách {courts.length} sân cầu lông</h2>
             <p className="muted small" style={{ margin: 0 }}>
-              Sân chuyển sang trạng thái <strong>Bảo trì</strong> sẽ tạm ẩn khỏi lưới đặt sân trực tuyến của khách hàng.
+              Chỉnh sửa tên hiển thị và mô tả vị trí, chất liệu thảm cho từng sân.
             </p>
           </div>
         </div>
@@ -407,14 +396,6 @@ export function OwnerConfigPage() {
             onChange={(e) => setCourtDesc(e.target.value)}
             placeholder="Ví dụ: Dãy A · Gần sảnh · Thảm Yonex 4.5mm"
           />
-          <label className="owner-switch-row">
-            <input
-              type="checkbox"
-              checked={courtActive}
-              onChange={(e) => setCourtActive(e.target.checked)}
-            />
-            <span>Cho phép khách hàng đặt trực tuyến sân này (Đang hoạt động)</span>
-          </label>
         </form>
       </Modal>
     </div>
