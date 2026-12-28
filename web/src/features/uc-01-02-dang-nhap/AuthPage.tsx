@@ -61,8 +61,8 @@ const HERO_FEATURES = [
     subtitle: 'Xác nhận ngay trong 30 giây',
   },
   {
-    title: 'Quản lý đơn hàng & tích điểm',
-    subtitle: 'Đổi quà, ưu đãi hấp dẫn',
+    title: 'Quản lý lịch đặt & mã QR',
+    subtitle: 'Check-in nhanh, hủy lẻ linh hoạt',
   },
   {
     title: 'Ưu đãi thành viên Thẻ Pro',
@@ -77,11 +77,15 @@ interface AuthPageProps {
 }
 
 export function AuthPage({ mode }: AuthPageProps) {
-  const { signIn } = useAuth();
+  const { signIn, sessionExpired, clearSessionExpired } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirectParam = searchParams.get('redirect');
+  const expiredNotice =
+    mode === 'login' && (searchParams.get('expired') === '1' || sessionExpired)
+      ? 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.'
+      : null;
 
   // UC-02: Đăng nhập
   const [username, setUsername] = useState<string>(() => localStorage.getItem(REMEMBER_KEY) ?? '');
@@ -114,6 +118,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     e.preventDefault();
     const form = e.currentTarget;
     setApiError(null);
+    clearSessionExpired();
     const errs = validateLogin(username, password);
     setLoginErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -146,6 +151,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     e.preventDefault();
     const form = e.currentTarget;
     setApiError(null);
+    clearSessionExpired();
     const errs = validateRegister(regForm);
     setRegErrors(errs);
     if (Object.keys(errs).length > 0) {
@@ -305,9 +311,9 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <p>Đăng nhập tài khoản để đặt sân</p>
                   </div>
 
-                  {apiError && (
+                  {(apiError ?? expiredNotice) && (
                     <div className="sh-alert-error" role="alert">
-                      {apiError}
+                      {apiError ?? expiredNotice}
                     </div>
                   )}
 
@@ -415,9 +421,9 @@ export function AuthPage({ mode }: AuthPageProps) {
                     <p>Tạo tài khoản hội viên để đặt sân &amp; nhận ưu đãi</p>
                   </div>
 
-                  {apiError && (
+                  {(apiError ?? expiredNotice) && (
                     <div className="sh-alert-error" role="alert">
-                      {apiError}
+                      {apiError ?? expiredNotice}
                     </div>
                   )}
 
