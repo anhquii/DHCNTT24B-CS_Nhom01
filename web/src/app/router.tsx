@@ -8,7 +8,6 @@ import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPa
 import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
 import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage';
 import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerRevenuePage';
-import { WalletPage } from '../features/wallet/WalletPage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -33,14 +32,6 @@ export const router = createBrowserRouter([
       { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
       { path: routes.support, element: <SupportPage /> },
       { path: routes.account, element: <AccountPage /> },
-      {
-        path: routes.wallet,
-        element: (
-          <RequireAuth>
-            <WalletPage />
-          </RequireAuth>
-        ),
-      },
       { path: routes.proPlan, element: <ProMembershipPage /> },
       {
         path: routes.myBookings,

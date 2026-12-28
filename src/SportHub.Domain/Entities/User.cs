@@ -16,9 +16,6 @@ public class User
     /// <summary>Rỗng hoặc đã qua thì là Gói Thường (BR-005).</summary>
     public DateTimeOffset? ProExpiresAt { get; private set; }
 
-    /// <summary>Số dư Thẻ SportHub (VND) nhận tiền hoàn từ hủy sân và dùng thanh toán lại.</summary>
-    public int WalletBalance { get; private set; }
-
     public DateTimeOffset CreatedAt { get; private set; }
 
     private User() { }
@@ -57,25 +54,5 @@ public class User
         var next = baseTime.AddDays(durationDays);
         ProExpiresAt = next;
         return (previous, next);
-    }
-
-    /// <summary>Cộng tiền hoàn vào Thẻ số dư SportHub.</summary>
-    public int CreditWallet(int amount)
-    {
-        if (amount <= 0)
-            throw new DomainException(ErrorCodes.InvalidInput, "Số tiền cộng vào Thẻ số dư phải lớn hơn 0.");
-        WalletBalance += amount;
-        return WalletBalance;
-    }
-
-    /// <summary>Trừ tiền khi thanh toán bằng Thẻ số dư SportHub.</summary>
-    public int DebitWallet(int amount)
-    {
-        if (amount <= 0)
-            throw new DomainException(ErrorCodes.InvalidInput, "Số tiền thanh toán phải lớn hơn 0.");
-        if (WalletBalance < amount)
-            throw new DomainException(ErrorCodes.InvalidInput, "Số dư Thẻ SportHub không đủ để thanh toán.");
-        WalletBalance -= amount;
-        return WalletBalance;
     }
 }

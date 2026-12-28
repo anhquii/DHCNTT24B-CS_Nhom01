@@ -1,6 +1,5 @@
 using SportHub.Application.Abstractions;
 using SportHub.Application.Features.Uc07MyBookings;
-using SportHub.Application.Features.Wallet;
 using SportHub.Domain.Entities;
 using SportHub.Domain.Enums;
 using SportHub.Domain.Errors;
@@ -16,20 +15,17 @@ namespace SportHub.Application.Features.Uc08CancelBooking;
 public class CancelBookingUseCase
 {
     private readonly ICancelBookingRepository _repo;
-    private readonly IWalletRepository _wallet;
     private readonly IUnitOfWork _uow;
     private readonly IEventPublisher _events;
     private readonly IClock _clock;
 
     public CancelBookingUseCase(
         ICancelBookingRepository repo,
-        IWalletRepository wallet,
         IUnitOfWork uow,
         IEventPublisher events,
         IClock clock)
     {
         _repo = repo;
-        _wallet = wallet;
         _uow = uow;
         _events = events;
         _clock = clock;
@@ -178,20 +174,6 @@ public class CancelBookingUseCase
                 now,
                 bookingOrderId: orderId,
                 bookingCourtItemId: itemId), ct);
-
-            var user = await _wallet.FindUserForUpdateAsync(userId, ct);
-            if (user is not null)
-            {
-                var balanceAfter = user.CreditWallet(refund);
-                await _wallet.AddTransactionAsync(new WalletTransaction(
-                    userId,
-                    WalletTransactionType.RefundCredit,
-                    refund,
-                    balanceAfter,
-                    orderId.ToString(),
-                    $"Hoàn tiền hủy sân đơn #{orderId.ToString("N")[..8].ToUpperInvariant()}",
-                    now), ct);
-            }
 
             await _events.PublishAsync(new RefundIssued(userId, orderId, itemId, refund, now), ct);
         }

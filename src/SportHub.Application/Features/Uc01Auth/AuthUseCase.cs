@@ -26,8 +26,6 @@ public class AuthUseCase
     private readonly IRefreshTokenRepository _refreshTokens;
     private readonly IUnitOfWork _uow;
     private readonly IClock _clock;
-    private readonly IEmailSender? _emailSender;
-    private readonly IPasswordResetOtpStore? _otpStore;
 
     public AuthUseCase(
         IAccountService accounts,
@@ -35,9 +33,7 @@ public class AuthUseCase
         ITokenService tokens,
         IRefreshTokenRepository refreshTokens,
         IUnitOfWork uow,
-        IClock clock,
-        IEmailSender? emailSender = null,
-        IPasswordResetOtpStore? otpStore = null)
+        IClock clock)
     {
         _accounts = accounts;
         _profiles = profiles;
@@ -45,8 +41,6 @@ public class AuthUseCase
         _refreshTokens = refreshTokens;
         _uow = uow;
         _clock = clock;
-        _emailSender = emailSender;
-        _otpStore = otpStore;
     }
 
     public async Task<AuthSessionResult> RegisterAsync(RegisterCommand command, CancellationToken ct = default)
@@ -237,54 +231,6 @@ public class AuthUseCase
             throw new DomainException(ErrorCodes.SessionExpired);
 
         return ToUserDto(account, profile, _clock.Now);
-    }
-
-    public async Task RequestPasswordResetAsync(string rawEmail, CancellationToken ct = default)
-    {
-        if (_emailSender is null || _otpStore is null)
-            throw new InvalidOperationException("Chưa cấu hình dịch vụ gửi email khôi phục mật khẩu.");
-
-        var email = EmailAddress.Create(rawEmail);
-        var account = await _accounts.FindByEmailAsync(email, ct);
-        if (account is null)
-            throw new DomainException(ErrorCodes.InvalidInput, "Email này chưa được đăng ký tài khoản trong hệ thống.");
-
-        var profile = await _profiles.FindByIdAsync(account.Id, ct);
-        var fullName = profile?.FullName ?? "bạn";
-        var otp = _otpStore.IssueOtp(email.Value, _clock.Now, TimeSpan.FromMinutes(10));
-
-        var html = $"""
-            <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 14px; background: #ffffff;">
-              <h2 style="color: #0e7c47; margin: 0 0 12px;">SportHub — Khôi phục mật khẩu</h2>
-              <p style="color: #334155; font-size: 15px; line-height: 1.6;">Xin chào <strong>{System.Net.WebUtility.HtmlEncode(fullName)}</strong>,</p>
-              <p style="color: #334155; font-size: 15px; line-height: 1.6;">Bạn vừa yêu cầu đặt lại mật khẩu cho tài khoản SportHub. Mã xác thực OTP của bạn là:</p>
-              <div style="margin: 20px 0; padding: 16px; text-align: center; background: #ecfdf5; border: 1px dashed #10b981; border-radius: 10px;">
-                <span style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #065f46;">{otp}</span>
-              </div>
-              <p style="color: #64748b; font-size: 13px;">Mã OTP có hiệu lực trong <strong>10 phút</strong> và chỉ dùng 1 lần. Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>
-            </div>
-            """;
-
-        await _emailSender.SendAsync(email.Value, "[SportHub] Mã OTP đặt lại mật khẩu", html, ct);
-    }
-
-    public async Task ResetPasswordAsync(string rawEmail, string otp, string newPassword, CancellationToken ct = default)
-    {
-        if (_otpStore is null)
-            throw new InvalidOperationException("Chưa cấu hình dịch vụ khôi phục mật khẩu.");
-
-        ValidatePasswordPolicy(newPassword);
-        var email = EmailAddress.Create(rawEmail);
-        var account = await _accounts.FindByEmailAsync(email, ct);
-        if (account is null)
-            throw new DomainException(ErrorCodes.InvalidInput, "Email này chưa được đăng ký tài khoản trong hệ thống.");
-
-        if (!_otpStore.VerifyAndConsume(email.Value, otp, _clock.Now))
-            throw new DomainException(ErrorCodes.InvalidInput, "Mã OTP không đúng hoặc đã hết hạn.");
-
-        var errors = await _accounts.ResetPasswordAsync(account.Id, newPassword, ct);
-        if (errors.Count > 0)
-            throw new DomainException(ErrorCodes.InvalidInput, string.Join(" ", errors));
     }
 
     /// <summary>Kiểm chính sách mật khẩu BR-013: 8–64 ký tự, có ít nhất 1 chữ cái và 1 chữ số.</summary>

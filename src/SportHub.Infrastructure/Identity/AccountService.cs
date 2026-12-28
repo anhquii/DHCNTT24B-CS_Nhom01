@@ -101,33 +101,6 @@ public class AccountService : IAccountService
             : PasswordCheckResult.Failed;
     }
 
-    public async Task<IReadOnlyList<string>> ResetPasswordAsync(Guid accountId, string newPassword, CancellationToken ct = default)
-    {
-        var appUser = await _users.FindByIdAsync(accountId.ToString());
-        if (appUser is null) return ["Không tìm thấy tài khoản."];
-
-        // Kiểm chính sách mật khẩu trước khi xóa mật khẩu cũ
-        foreach (var validator in _users.PasswordValidators)
-        {
-            var check = await validator.ValidateAsync(_users, appUser, newPassword);
-            if (!check.Succeeded)
-                return check.Errors.Select(e => e.Description).ToList();
-        }
-
-        var removed = await _users.RemovePasswordAsync(appUser);
-        if (!removed.Succeeded)
-            return removed.Errors.Select(e => e.Description).ToList();
-
-        var added = await _users.AddPasswordAsync(appUser, newPassword);
-        if (!added.Succeeded)
-            return added.Errors.Select(e => e.Description).ToList();
-
-        // Mở khóa tạm (nếu trước đó nhập sai 5 lần) và đặt lại bộ đếm
-        await _users.SetLockoutEndDateAsync(appUser, null);
-        await _users.ResetAccessFailedCountAsync(appUser);
-        return [];
-    }
-
     private async Task<Account> ToAccountAsync(AppUser appUser)
     {
         var roles = await _users.GetRolesAsync(appUser);

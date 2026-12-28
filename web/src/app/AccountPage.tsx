@@ -1,37 +1,18 @@
-import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Wallet } from '@phosphor-icons/react';
 import { useAuth } from '../auth/AuthContext';
-import { walletApi } from '../features/wallet/walletApi';
 import {
   IconCourtGrid,
+  IconHeadset,
   IconMemberCard,
   IconOrderTicket,
   IconTrophy,
 } from '../shared/Icons';
 import { Button, StatusBadge } from '../shared/ui';
-import { formatDateTime, formatMoney } from '../lib/format';
+import { formatDateTime } from '../lib/format';
 
 export function AccountPage() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const [walletBalance, setWalletBalance] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (user?.role !== 'CUSTOMER') return;
-    let active = true;
-    walletApi
-      .getMyWallet()
-      .then((res) => {
-        if (active) setWalletBalance(res.balance);
-      })
-      .catch(() => {
-        if (active) setWalletBalance(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [user]);
 
   const handleLogout = () => {
     signOut();
@@ -84,13 +65,13 @@ export function AccountPage() {
             </p>
           </Link>
 
-          <Link to="/wallet" className="card" style={{ color: 'inherit' }}>
+          <Link to="/support" className="card" style={{ color: 'inherit' }}>
             <span className="quick-icon quick-icon-purple" style={{ marginBottom: 12 }}>
-              <Wallet size={24} />
+              <IconHeadset width={24} height={24} />
             </span>
-            <h3>Thẻ số dư SportHub</h3>
+            <h3>CSKH trực tuyến</h3>
             <p className="muted small" style={{ margin: 0 }}>
-              Lưu giữ tiền hoàn khi hủy đặt sân để dùng thanh toán Gói Pro hoặc đặt sân lần tiếp theo.
+              Tư vấn đặt sân cố định cho câu lạc bộ, giải đáp chính sách hoàn tiền &amp; nhận sân.
             </p>
           </Link>
         </div>
@@ -215,23 +196,13 @@ export function AccountPage() {
             </p>
           </Link>
 
-          <Link to="/wallet" className="card" style={{ color: 'inherit' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-              <span className="quick-icon quick-icon-purple">
-                <Wallet size={24} />
-              </span>
-              {walletBalance !== null && (
-                <span
-                  className="badge"
-                  style={{ background: 'rgba(16, 185, 129, 0.14)', color: '#047857', fontWeight: 700 }}
-                >
-                  {formatMoney(walletBalance)}
-                </span>
-              )}
-            </div>
-            <h3>Thẻ số dư SportHub</h3>
+          <Link to="/support" className="card" style={{ color: 'inherit' }}>
+            <span className="quick-icon quick-icon-purple" style={{ marginBottom: 12 }}>
+              <IconHeadset width={24} height={24} />
+            </span>
+            <h3>CSKH trực tuyến</h3>
             <p className="muted small" style={{ margin: 0 }}>
-              Xem số dư tiền hoàn khi hủy đặt sân, lịch sử biến động và dùng thanh toán Gói Pro trực tiếp.
+              Liên hệ đội ngũ vận hành cụm sân hoặc tra cứu quy định Check-in &amp; hoàn tiền.
             </p>
           </Link>
         </div>

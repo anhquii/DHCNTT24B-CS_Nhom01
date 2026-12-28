@@ -5,7 +5,6 @@ export const routes = {
   register: '/register',
   support: '/support',
   account: '/account',
-  wallet: '/wallet',
   // CUSTOMER
   courts: '/courts',
   courtSchedule: '/schedule',

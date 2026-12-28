@@ -117,25 +117,4 @@ export const membershipApi = {
     sessionProOrders.set(confirmed.id, confirmed);
     return confirmed;
   },
-
-  payWithWallet: async (): Promise<MembershipOrderDto> => {
-    const receipt = await request<BackendProReceiptDto>('/membership/pro/pay-wallet', {
-      method: 'POST',
-    });
-    const confirmed: MembershipOrderDto = {
-      id: receipt.membershipOrderId,
-      code: receipt.qrReference,
-      planName: 'Gói Pro (Thẻ số dư)',
-      amount: receipt.amountPaid,
-      status: 'SUCCESS',
-      qrContent: null,
-      createdAtUtc: new Date().toISOString(),
-      expiresAtUtc: receipt.newExpiresAt,
-      paidAtUtc: new Date().toISOString(),
-      proStartUtc: receipt.previousExpiresAt ?? new Date().toISOString(),
-      proEndUtc: receipt.newExpiresAt,
-    };
-    sessionProOrders.set(confirmed.id, confirmed);
-    return confirmed;
-  },
 };

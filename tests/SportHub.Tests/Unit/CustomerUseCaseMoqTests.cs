@@ -6,7 +6,6 @@ using SportHub.Application.Features.Uc01Auth;
 using SportHub.Application.Features.Uc06ProMembership;
 using SportHub.Application.Features.Uc07MyBookings;
 using SportHub.Application.Features.Uc08CancelBooking;
-using SportHub.Application.Features.Wallet;
 using SportHub.Domain.Entities;
 using SportHub.Domain.Enums;
 using SportHub.Domain.Errors;
@@ -176,7 +175,7 @@ public class CustomerUseCaseMoqTests
 
         var uow = new Mock<IUnitOfWork>();
         var sut = new ProMembershipUseCase(
-            repo.Object, Mock.Of<IWalletRepository>(), uow.Object, Mock.Of<IEventPublisher>(), CreateClock());
+            repo.Object, uow.Object, Mock.Of<IEventPublisher>(), CreateClock());
 
         // Act
         var result = await sut.ConfirmPaymentAsync(userId, "QR-PRO-001");
@@ -194,7 +193,6 @@ public class CustomerUseCaseMoqTests
         // Arrange
         var sut = new ProMembershipUseCase(
             Mock.Of<IProMembershipRepository>(),
-            Mock.Of<IWalletRepository>(),
             Mock.Of<IUnitOfWork>(),
             Mock.Of<IEventPublisher>(),
             CreateClock());
@@ -264,7 +262,6 @@ public class CustomerUseCaseMoqTests
 
         var sut = new CancelBookingUseCase(
             repo.Object,
-            Mock.Of<IWalletRepository>(),
             Mock.Of<IUnitOfWork>(),
             Mock.Of<IEventPublisher>(),
             CreateClock());

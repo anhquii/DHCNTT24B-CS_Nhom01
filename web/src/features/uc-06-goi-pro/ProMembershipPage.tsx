@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Wallet } from '@phosphor-icons/react';
+import { Check } from '@phosphor-icons/react';
 import { ApiError } from '../../lib/client';
-import { walletApi } from '../wallet/walletApi';
 import { membershipApi } from './membershipApi';
 import type { MembershipOrderDto, MembershipPlanDto, MembershipStatusDto } from '../../lib/types';
 import { useAuth } from '../../auth/AuthContext';
@@ -10,7 +9,7 @@ import { SRS_ERRORS } from '../../lib/errors';
 import { Alert, EmptyState, Loading, Modal, useToast } from '../../shared/Feedback';
 import { QrCode } from '../../shared/QrCode';
 import { Button, MoneyText, StatusBadge, Table, type Column } from '../../shared/ui';
-import { formatDateTime, formatMoney } from '../../lib/format';
+import { formatDateTime } from '../../lib/format';
 
 export function ProMembershipPage() {
   const { user, refresh: refreshAuth } = useAuth();
@@ -19,8 +18,6 @@ export function ProMembershipPage() {
   const [plans, setPlans] = useState<MembershipPlanDto[]>([]);
   const [status, setStatus] = useState<MembershipStatusDto | null>(null);
   const [orders, setOrders] = useState<MembershipOrderDto[]>([]);
-  const [walletBalance, setWalletBalance] = useState<number>(0);
-  const [walletConfirmPlan, setWalletConfirmPlan] = useState<MembershipPlanDto | null>(null);
   const [activeOrder, setActiveOrder] = useState<MembershipOrderDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -33,14 +30,9 @@ export function ProMembershipPage() {
       const p = await membershipApi.plans();
       setPlans(p);
       if (user?.role === 'CUSTOMER') {
-        const [st, ord, wallet] = await Promise.all([
-          membershipApi.myStatus(),
-          membershipApi.myOrders(),
-          walletApi.getMyWallet().catch(() => ({ balance: 0, transactions: [] })),
-        ]);
+        const [st, ord] = await Promise.all([membershipApi.myStatus(), membershipApi.myOrders()]);
         setStatus(st);
         setOrders(ord);
-        setWalletBalance(wallet.balance);
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không tải được thông tin Thẻ hội viên.');
@@ -73,21 +65,6 @@ export function ProMembershipPage() {
       await Promise.all([load(), refreshAuth()]);
     } catch (err) {
       toast.show(err instanceof ApiError ? err.message : 'Xác nhận thanh toán thất bại.', 'error');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handlePayWithWallet = async () => {
-    setBusy(true);
-    try {
-      const paid = await membershipApi.payWithWallet();
-      setWalletConfirmPlan(null);
-      setActiveOrder(paid);
-      toast.show('Đã thanh toán Gói Pro bằng Thẻ số dư SportHub thành công!', 'success');
-      await Promise.all([load(), refreshAuth()]);
-    } catch (err) {
-      toast.show(err instanceof ApiError ? err.message : 'Thanh toán bằng Thẻ số dư thất bại.', 'error');
     } finally {
       setBusy(false);
     }
@@ -156,28 +133,9 @@ export function ProMembershipPage() {
             </ul>
             {user ? (
               user.role === 'CUSTOMER' ? (
-                <div className="stack" style={{ gap: 8 }}>
-                  <Button loading={busy} block onClick={() => handleBuy(plan.code)}>
-                    {status?.isPro ? 'Gia hạn Thẻ Pro qua QR' : 'Mở Thẻ Pro qua QR'}
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    block
-                    disabled={busy || walletBalance < plan.price}
-                    onClick={() => setWalletConfirmPlan(plan)}
-                  >
-                    <Wallet size={16} />
-                    <span>
-                      Thanh toán bằng Thẻ số dư ({formatMoney(walletBalance)})
-                    </span>
-                  </Button>
-                  {walletBalance < plan.price && (
-                    <span className="muted small" style={{ textAlign: 'center' }}>
-                      Cần thêm {formatMoney(plan.price - walletBalance)} trong{' '}
-                      <Link to="/wallet">Thẻ số dư SportHub</Link> để thanh toán trực tiếp.
-                    </span>
-                  )}
-                </div>
+                <Button loading={busy} block onClick={() => handleBuy(plan.code)}>
+                  {status?.isPro ? 'Gia hạn Thẻ hội viên Pro' : 'Mở Thẻ hội viên Pro ngay'}
+                </Button>
               ) : (
                 <Alert tone="info">Chỉ tài khoản Khách hàng mới có thể đăng ký Thẻ hội viên Pro.</Alert>
               )
@@ -250,35 +208,6 @@ export function ProMembershipPage() {
                 Thẻ hội viên Pro của bạn có hiệu lực đến <strong>{formatDateTime(activeOrder.proEndUtc)}</strong>.
               </Alert>
             )}
-          </div>
-        )}
-      </Modal>
-
-      {/* Modal xác nhận thanh toán bằng Thẻ số dư */}
-      <Modal
-        open={!!walletConfirmPlan}
-        title="Thanh toán Gói Pro bằng Thẻ số dư"
-        onClose={() => !busy && setWalletConfirmPlan(null)}
-        footer={
-          <>
-            <Button variant="ghost" disabled={busy} onClick={() => setWalletConfirmPlan(null)}>
-              Hủy
-            </Button>
-            <Button loading={busy} onClick={handlePayWithWallet}>
-              Xác nhận trừ Thẻ số dư
-            </Button>
-          </>
-        }
-      >
-        {walletConfirmPlan && (
-          <div className="stack">
-            <div className="kv-row"><span>Gói đăng ký</span><strong>{walletConfirmPlan.name}</strong></div>
-            <div className="kv-row"><span>Số dư Thẻ hiện tại</span><MoneyText value={walletBalance} /></div>
-            <div className="kv-row"><span>Số tiền thanh toán</span><MoneyText value={walletConfirmPlan.price} /></div>
-            <div className="kv-row">
-              <span>Số dư còn lại sau GD</span>
-              <strong style={{ color: '#059669' }}>{formatMoney(walletBalance - walletConfirmPlan.price)}</strong>
-            </div>
           </div>
         )}
       </Modal>

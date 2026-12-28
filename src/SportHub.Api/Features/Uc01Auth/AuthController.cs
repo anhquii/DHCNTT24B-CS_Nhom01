@@ -90,26 +90,6 @@ public class AuthController : ApiControllerBase
         return Ok(profile);
     }
 
-    /// <summary>Gửi mã OTP 6 chữ số đặt lại mật khẩu về Gmail đã đăng ký.</summary>
-    [AllowAnonymous]
-    [HttpPost("forgot-password")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken ct)
-    {
-        await _auth.RequestPasswordResetAsync(request.Email, ct);
-        return Ok(new { message = "Đã gửi mã OTP 6 chữ số đến email của bạn. Vui lòng kiểm tra hộp thư (kể cả Spam)." });
-    }
-
-    /// <summary>Xác thực mã OTP và cập nhật mật khẩu mới xuống PostgreSQL.</summary>
-    [AllowAnonymous]
-    [HttpPost("reset-password")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken ct)
-    {
-        await _auth.ResetPasswordAsync(request.Email, request.Otp, request.NewPassword, ct);
-        return Ok(new { message = "Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới." });
-    }
-
     private void SetRefreshCookie(string token, DateTimeOffset expiresAt)
     {
         Response.Cookies.Append(RefreshCookieName, token, new CookieOptions
@@ -161,21 +141,3 @@ public sealed record LoginRequest(
 public sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, AuthUserDto User);
 
 public sealed record RefreshResponse(string AccessToken, DateTimeOffset ExpiresAt);
-
-public sealed record ForgotPasswordRequest(
-    [Required(ErrorMessage = "Vui lòng nhập email.")]
-    [EmailAddress(ErrorMessage = "Email không đúng định dạng.")]
-    string Email);
-
-public sealed record ResetPasswordRequest(
-    [Required(ErrorMessage = "Vui lòng nhập email.")]
-    [EmailAddress(ErrorMessage = "Email không đúng định dạng.")]
-    string Email,
-
-    [Required(ErrorMessage = "Vui lòng nhập mã OTP 6 chữ số.")]
-    [StringLength(6, MinimumLength = 6, ErrorMessage = "Mã OTP gồm đúng 6 chữ số.")]
-    string Otp,
-
-    [Required(ErrorMessage = "Vui lòng nhập mật khẩu mới.")]
-    [StringLength(64, MinimumLength = 8, ErrorMessage = "Mật khẩu phải từ 8 đến 64 ký tự.")]
-    string NewPassword);

@@ -1,5 +1,4 @@
 using SportHub.Application.Abstractions;
-using SportHub.Application.Features.Wallet;
 using SportHub.Domain.Entities;
 using SportHub.Domain.Enums;
 using SportHub.Domain.Errors;
@@ -16,20 +15,17 @@ public class ProMembershipUseCase
         TimeZoneInfo.CreateCustomTimeZone("SE Asia Standard Time", TimeSpan.FromHours(7), "UTC+7", "UTC+7");
 
     private readonly IProMembershipRepository _repo;
-    private readonly IWalletRepository _wallet;
     private readonly IUnitOfWork _uow;
     private readonly IEventPublisher _events;
     private readonly IClock _clock;
 
     public ProMembershipUseCase(
         IProMembershipRepository repo,
-        IWalletRepository wallet,
         IUnitOfWork uow,
         IEventPublisher events,
         IClock clock)
     {
         _repo = repo;
-        _wallet = wallet;
         _uow = uow;
         _events = events;
         _clock = clock;
@@ -130,74 +126,6 @@ public class ProMembershipUseCase
                 tx.Id,
                 order.AmountPaid,
                 cleanRef,
-                previousExpiresAt,
-                newExpiresAt);
-        }
-        catch
-        {
-            await _uow.RollbackAsync(ct);
-            throw;
-        }
-    }
-
-    /// <summary>Thanh toán mua/gia hạn Gói Pro trực tiếp bằng số dư Thẻ SportHub.</summary>
-    public async Task<ProPurchaseReceiptDto> PayWithWalletAsync(Guid userId, CancellationToken ct = default)
-    {
-        var now = _clock.Now;
-        var walletRef = $"SPORTHUB-WALLET-{now:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
-
-        await _uow.BeginTransactionAsync(ct);
-        try
-        {
-            var user = await _repo.FindUserForUpdateAsync(userId, ct)
-                ?? throw new DomainException(ErrorCodes.SessionExpired);
-            var pricing = await _repo.GetPricingConfigAsync(ct);
-
-            var balanceAfter = user.DebitWallet(pricing.ProPlanPrice);
-            var (previousExpiresAt, newExpiresAt) = user.ExtendPro(now, pricing.ProDurationDays);
-
-            var order = new MembershipOrder(
-                userId,
-                pricing.ProPlanPrice,
-                "WALLET",
-                previousExpiresAt,
-                newExpiresAt,
-                now);
-
-            var tx = new PaymentTransaction(
-                TransactionType.ProPurchase,
-                pricing.ProPlanPrice,
-                now,
-                membershipOrderId: order.Id,
-                qrReference: walletRef);
-
-            await _repo.AddMembershipOrderAsync(order, ct);
-            await _repo.AddPaymentTransactionAsync(tx, ct);
-            await _wallet.AddTransactionAsync(new WalletTransaction(
-                userId,
-                WalletTransactionType.ProPayment,
-                pricing.ProPlanPrice,
-                balanceAfter,
-                order.Id.ToString(),
-                $"Thanh toán Gói Pro {pricing.ProDurationDays} ngày bằng Thẻ số dư",
-                now), ct);
-
-            await _events.PublishAsync(new PaymentRecorded(
-                ActorUserId: userId,
-                EntityName: "membership_order",
-                EntityId: order.Id.ToString(),
-                TxType: TransactionType.ProPurchase,
-                Amount: pricing.ProPlanPrice,
-                QrReference: walletRef,
-                OccurredAt: now), ct);
-
-            await _uow.CommitAsync(ct);
-
-            return new ProPurchaseReceiptDto(
-                order.Id,
-                tx.Id,
-                order.AmountPaid,
-                walletRef,
                 previousExpiresAt,
                 newExpiresAt);
         }

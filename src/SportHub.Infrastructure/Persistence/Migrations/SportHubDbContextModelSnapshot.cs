@@ -697,72 +697,10 @@ namespace SportHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("pro_expires_at");
 
-                    b.Property<int>("WalletBalance")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(0)
-                        .HasColumnName("wallet_balance");
-
                     b.HasKey("Id")
                         .HasName("pk_users");
 
-                    b.ToTable("users", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_users_wallet_balance_non_negative", "wallet_balance >= 0");
-                        });
-                });
-
-            modelBuilder.Entity("SportHub.Domain.Entities.WalletTransaction", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<int>("Amount")
-                        .HasColumnType("integer")
-                        .HasColumnName("amount");
-
-                    b.Property<int>("BalanceAfter")
-                        .HasColumnType("integer")
-                        .HasColumnName("balance_after");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<string>("Note")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)")
-                        .HasColumnName("note");
-
-                    b.Property<string>("ReferenceId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("reference_id");
-
-                    b.Property<string>("Type")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)")
-                        .HasColumnName("type");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_wallet_transaction");
-
-                    b.HasIndex("UserId", "CreatedAt")
-                        .HasDatabaseName("ix_wallet_transaction_user_created");
-
-                    b.ToTable("wallet_transaction", null, t =>
-                        {
-                            t.HasCheckConstraint("ck_wallet_tx_amount_positive", "amount > 0");
-
-                            t.HasCheckConstraint("ck_wallet_tx_balance_after_non_negative", "balance_after >= 0");
-                        });
+                    b.ToTable("users", (string)null);
                 });
 
             modelBuilder.Entity("SportHub.Infrastructure.Identity.AppRole", b =>
@@ -1061,16 +999,6 @@ namespace SportHub.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_users_account");
-                });
-
-            modelBuilder.Entity("SportHub.Domain.Entities.WalletTransaction", b =>
-                {
-                    b.HasOne("SportHub.Domain.Entities.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("fk_wallet_transaction_user");
                 });
 
             modelBuilder.Entity("SportHub.Domain.Entities.BookingCourtItem", b =>
