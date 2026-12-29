@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage'
 import { AppLayout } from './AppLayout'
 import { PlaceholderPage } from './PlaceholderPage'
 import { routes } from './routes'
@@ -14,7 +15,7 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <Navigate to={routes.courtSchedule} replace /> },
-      { path: routes.courtSchedule, element: <PlaceholderPage title="Lịch sân" /> },
+      { path: routes.courtSchedule, element: <SchedulePage /> },
       { path: routes.myBookings, element: <PlaceholderPage title="Lịch đặt của tôi" /> },
       { path: routes.proPlan, element: <PlaceholderPage title="Mua Gói Pro" /> },
       { path: routes.ownerSchedule, element: <PlaceholderPage title="Điều phối sân" /> },
