@@ -12,6 +12,7 @@ public class UnitOfWork : IUnitOfWork
 {
     /// <summary>Tên ràng buộc là hợp đồng (file 04 mục 4).</summary>
     public const string SlotActiveIndex = "ux_booking_slot_active";
+    public const string CheckInCodeIndex = "ux_order_checkin_code_active";
 
     private readonly SportHubDbContext _db;
     private IDbContextTransaction? _tx;
@@ -27,12 +28,14 @@ public class UnitOfWork : IUnitOfWork
         {
             await _db.SaveChangesAsync(ct);
             if (_tx is not null) await _tx.CommitAsync(ct);
+            await EndTransactionAsync();
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg)
         {
             await RollbackAsync(ct);
             throw pg.ConstraintName switch
             {
+                CheckInCodeIndex => new CheckInCodeTakenException(ex),
                 SlotActiveIndex => new SlotAlreadyTakenException(ex),
                 AccountConfiguration.EmailIndex or AccountConfiguration.PhoneIndex => new AccountAlreadyExistsException(),
                 _ => ex,
@@ -42,6 +45,16 @@ public class UnitOfWork : IUnitOfWork
 
     public async Task RollbackAsync(CancellationToken ct = default)
     {
-        if (_tx is not null) await _tx.RollbackAsync(ct);
+        if (_tx is null) return;
+        await _tx.RollbackAsync(ct);
+        await EndTransactionAsync();
+        _db.ChangeTracker.Clear(); // lần thử sau không ghi lại dữ liệu của lần hỏng
+    }
+
+    /// <summary>Quên giao dịch đã kết thúc để gọi rollback lần nữa không ném lỗi che mất lỗi gốc.</summary>
+    private async Task EndTransactionAsync()
+    {
+        if (_tx is not null) await _tx.DisposeAsync();
+        _tx = null;
     }
 }
