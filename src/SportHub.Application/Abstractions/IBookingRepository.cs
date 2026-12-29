@@ -19,6 +19,9 @@ public interface IBookingRepository
     /// </summary>
     Task LockCourtsAsync(IEnumerable<int> courtIds, CancellationToken ct = default);
 
+    /// <summary>Đơn của khách đã trả bằng QR này, kèm hạng mục và ô giờ; chưa có thì null.</summary>
+    Task<BookingOrder?> FindOrderByQrReferenceAsync(Guid userId, string qrReference, CancellationToken ct = default);
+
     /// <summary>Thêm đơn và chứng từ; chỉ ghi khi <see cref="IUnitOfWork.CommitAsync"/>.</summary>
     void Add(BookingOrder order, PaymentTransaction payment);
 }
