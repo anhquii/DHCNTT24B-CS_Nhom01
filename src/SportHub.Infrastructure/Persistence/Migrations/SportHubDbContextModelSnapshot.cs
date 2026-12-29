@@ -611,6 +611,10 @@ namespace SportHub.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("close_hour");
 
+                    b.Property<bool>("IsUnderMaintenance")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_under_maintenance");
+
                     b.Property<int>("NormalPriceFree")
                         .HasColumnType("integer")
                         .HasColumnName("normal_price_free");
@@ -664,6 +668,7 @@ namespace SportHub.Infrastructure.Persistence.Migrations
                         {
                             Id = 1,
                             CloseHour = 22,
+                            IsUnderMaintenance = false,
                             NormalPriceFree = 80000,
                             NormalPricePro = 50000,
                             OpenHour = 8,

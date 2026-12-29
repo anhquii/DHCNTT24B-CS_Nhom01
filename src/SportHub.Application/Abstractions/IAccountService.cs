@@ -26,6 +26,7 @@ public enum PasswordCheckResult
 /// </summary>
 public interface IAccountService
 {
+    Task<Account?> FindByIdAsync(Guid id, CancellationToken ct = default);
     Task<Account?> FindByEmailAsync(EmailAddress email, CancellationToken ct = default);
     Task<Account?> FindByPhoneAsync(PhoneNumber phone, CancellationToken ct = default);
 

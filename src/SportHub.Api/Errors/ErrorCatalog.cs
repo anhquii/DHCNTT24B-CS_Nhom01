@@ -36,6 +36,9 @@ public static class ErrorCatalog
         [ErrorCodes.AccountLockedOut] = (423, "Tài khoản tạm khóa do đăng nhập sai nhiều lần, vui lòng thử lại sau 5 phút."),
         [ErrorCodes.SessionExpired] = (401, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."),
         [ErrorCodes.InvalidInput] = (400, "Dữ liệu nhập chưa hợp lệ, vui lòng kiểm tra các trường được đánh dấu."),
+        [ErrorCodes.UnderMaintenance] = (503, "Hệ thống đang bảo trì, vui lòng quay lại sau."),
+        [ErrorCodes.QrOutdated] = (409, "Mã QR đã hết hiệu lực do hệ thống vừa cập nhật, vui lòng tạo lại mã QR."),
+        [ErrorCodes.MaintenanceRequired] = (422, "Chỉ cập nhật được khi đang bảo trì, và chỉ bật bảo trì ngoài giờ hoạt động."),
         [Unexpected] = (500, "Hệ thống đang gặp sự cố, vui lòng thử lại sau."),
         [NotImplemented] = (501, "Chức năng đang được xây dựng."),
     };

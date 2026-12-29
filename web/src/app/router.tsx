@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
 import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage';
+import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -22,7 +23,7 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: routes.home, element: <HomePage /> },
-      { path: routes.courts, element: <PlaceholderPage title="Lịch sân (UC-03)" /> },
+      { path: routes.courts, element: <SchedulePage /> },
       { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
       { path: routes.support, element: <SupportPage /> },
       { path: routes.account, element: <AccountPage /> },
