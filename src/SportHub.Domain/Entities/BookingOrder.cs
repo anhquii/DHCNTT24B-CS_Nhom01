@@ -3,6 +3,7 @@ using SportHub.Domain.Enums;
 using SportHub.Domain.Errors;
 using SportHub.Domain.Policies.Pricing;
 using SportHub.Domain.Policies.TimePolicy;
+using SportHub.Domain.ValueObjects;
 
 namespace SportHub.Domain.Entities;
 
@@ -14,12 +15,13 @@ public class BookingOrder
 {
     private const int MaxCourts = 6;
     private static readonly OnlineTimePolicy OnlineTime = new();
+    private static readonly CounterTimePolicy CounterTime = new();
 
     private readonly List<BookingCourtItem> _items = new();
 
     public Guid Id { get; private set; }
 
-    /// <summary>Rỗng với đơn vãng lai không có tài khoản.</summary>
+    /// <summary>Rỗng với đơn tại quầy, kể cả khi số điện thoại khớp một tài khoản.</summary>
     public Guid? UserId { get; private set; }
 
     public string? WalkInName { get; private set; }
@@ -55,9 +57,6 @@ public class BookingOrder
         IReadOnlyCollection<CourtSelection> selections, IReadOnlyCollection<ActiveSlot> activeSlots,
         SystemPricingConfig config, DateTimeOffset now)
     {
-        if (selections.Count is < 1 or > MaxCourts || selections.DistinctBy(s => s.CourtId).Count() != selections.Count)
-            throw new DomainException(ErrorCodes.InvalidInput, "Đơn phải có từ 01 đến 06 sân khác nhau.");
-
         var order = new BookingOrder
         {
             Id = Guid.NewGuid(),
@@ -67,29 +66,61 @@ public class BookingOrder
             AppliedTier = tier,
             CreatedAt = now,
         };
-        var pricing = PricingPolicyFactory.For(tier);
+        order.AddItems(selections, activeSlots, config, OnlineTime, now);
+        return order;
+    }
+
+    /// <summary>
+    /// Kiểm luật và tính tiền một đơn tại quầy (FR-010): đặt được ô đang diễn ra (D-01), không xét đặt xen kẽ
+    /// vì BR-006 chỉ áp cho tài khoản. Sân đã vào giờ nhận thì nhận luôn.
+    /// </summary>
+    /// <param name="tier">Pro khi số điện thoại khớp khách Pro còn hạn ở ngày chơi.</param>
+    public static BookingOrder CreateWalkIn(string? walkInName, PhoneNumber? walkInPhone, DateOnly playDate,
+        MembershipTier tier, IReadOnlyCollection<CourtSelection> selections, SystemPricingConfig config, DateTimeOffset now)
+    {
+        var order = new BookingOrder
+        {
+            Id = Guid.NewGuid(),
+            WalkInName = string.IsNullOrWhiteSpace(walkInName) ? null : walkInName.Trim(),
+            WalkInPhone = walkInPhone?.Value,
+            PlayDate = playDate,
+            BookingChannel = BookingChannel.WalkIn,
+            AppliedTier = tier,
+            CreatedAt = now,
+        };
+        order.AddItems(selections, [], config, CounterTime, now);
+        foreach (var item in order._items)
+            item.CheckInIfOpen(now);
+        return order;
+    }
+
+    private void AddItems(IReadOnlyCollection<CourtSelection> selections, IReadOnlyCollection<ActiveSlot> activeSlots,
+        SystemPricingConfig config, IBookingTimePolicy timePolicy, DateTimeOffset now)
+    {
+        if (selections.Count is < 1 or > MaxCourts || selections.DistinctBy(s => s.CourtId).Count() != selections.Count)
+            throw new DomainException(ErrorCodes.InvalidInput, "Đơn phải có từ 01 đến 06 sân khác nhau.");
+
+        var pricing = PricingPolicyFactory.For(AppliedTier);
 
         foreach (var (courtId, slotHours) in selections)
         {
             var hours = slotHours.Order().ToList();
             if (hours.Count == 0 || hours[0] < config.OpenHour || hours[^1] >= config.CloseHour)
                 throw new DomainException(ErrorCodes.InvalidInput, "Khung giờ nằm ngoài giờ mở cửa.");
-            if (hours.Any(h => !OnlineTime.IsBookable(playDate, h, now)))
+            if (hours.Any(h => !timePolicy.IsBookable(PlayDate, h, now)))
                 throw new DomainException(ErrorCodes.SlotInPast);
             // Xét trước luật liên tiếp: Gói Thường chọn 09:00 và 11:00 phải nhận E-003 (file 01 mục 7)
-            if (tier == MembershipTier.Free && LeavesOneHourGap(userId, courtId, hours, activeSlots))
+            if (UserId is { } userId && AppliedTier == MembershipTier.Free && LeavesOneHourGap(userId, courtId, hours, activeSlots))
                 throw new DomainException(ErrorCodes.FreeTierGap);
             if (hours.Where((h, i) => h != hours[0] + i).Any())
                 throw new DomainException(ErrorCodes.SlotsNotContiguous);
 
-            var item = new BookingCourtItem(order.Id, courtId,
-                VietnamTime.SlotStart(playDate, hours[0]), VietnamTime.SlotStart(playDate, hours[^1]).AddHours(1));
+            var item = new BookingCourtItem(Id, courtId,
+                VietnamTime.SlotStart(PlayDate, hours[0]), VietnamTime.SlotStart(PlayDate, hours[^1]).AddHours(1));
             foreach (var hour in hours)
-                item.AddSlot(playDate, (short)hour, pricing.UnitPrice(hour, config));
-            order._items.Add(item);
+                item.AddSlot(PlayDate, (short)hour, pricing.UnitPrice(hour, config));
+            _items.Add(item);
         }
-
-        return order;
     }
 
     /// <summary>Ghi nhận đã thu cọc 20% hoặc 100% và cấp mã nhận sân (FR-005, FR-006).</summary>
@@ -100,6 +131,31 @@ public class BookingOrder
         CheckInCode = checkInCode;
         IsCodeActive = true;
         QrPayload = qrPayload;
+    }
+
+    /// <summary>
+    /// Các sân nhận được ngay lúc này (FR-011). Không có sân nào thì báo rõ lý do: không còn sân chờ nhận,
+    /// tất cả còn sớm, hoặc đã quá hạn.
+    /// </summary>
+    public IReadOnlyList<BookingCourtItem> ItemsReadyForCheckIn(DateTimeOffset now)
+    {
+        var waiting = _items.Where(i => i.ItemStatus == ItemStatus.Confirmed).ToList();
+        if (waiting.Count == 0) throw new DomainException(ErrorCodes.CheckInCodeNotFound);
+
+        var ready = waiting.Where(i => i.CanCheckIn(now)).ToList();
+        if (ready.Count > 0) return ready;
+        throw new DomainException(waiting.All(i => i.IsTooEarlyToCheckIn(now))
+            ? ErrorCodes.CheckInTooEarly
+            : ErrorCodes.CheckInExpired);
+    }
+
+    /// <summary>Nhận đồng loạt mọi sân đủ điều kiện, trả về các sân vừa nhận (BR-009).</summary>
+    public IReadOnlyList<BookingCourtItem> CheckIn(DateTimeOffset now)
+    {
+        var ready = ItemsReadyForCheckIn(now);
+        foreach (var item in ready)
+            item.CheckIn(now);
+        return ready;
     }
 
     /// <summary>Mã nhận sân: chữ số đầu là số sân, là 0 khi đơn từ 02 sân, sau đó 05 chữ số (BR-008).</summary>

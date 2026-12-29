@@ -24,7 +24,7 @@ public class BookOnlineRetryTests
         clock.Setup(c => c.Now).Returns(new DateTimeOffset(2027, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
         return new BookOnlineUseCase(bookings.Object, Mock.Of<IAccountLock>(), _uow.Object, Mock.Of<IQrSigner>(), clock.Object)
-            .CreateAsync(user.Id, new DateOnly(2027, 1, 10), [new CourtSelection(1, [18])], payInFull: true, "QR");
+            .CreateAsync(user.Id, new DateOnly(2027, 1, 10), [new CourtSelection(1, [18])], payInFull: true, "QR", DateTimeOffset.UnixEpoch);
     }
 
     [Fact]

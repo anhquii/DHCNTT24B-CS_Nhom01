@@ -19,4 +19,7 @@ public static class VietnamTime
     /// <summary>Ngày theo lịch Việt Nam của một thời điểm.</summary>
     public static DateOnly DateOf(DateTimeOffset instant)
         => DateOnly.FromDateTime(instant.ToOffset(Offset).DateTime);
+
+    /// <summary>Giờ (0–23) theo giờ Việt Nam của một thời điểm.</summary>
+    public static int HourOf(DateTimeOffset instant) => instant.ToOffset(Offset).Hour;
 }
