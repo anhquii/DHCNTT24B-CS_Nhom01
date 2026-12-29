@@ -17,13 +17,13 @@ public class ErrorCatalogTests
 
     [Theory]
     [MemberData(nameof(AllDomainCodes))]
-    public void Resolve_EveryDomainCode_HasTitleAndClientStatus(string code)
+    public void Resolve_EveryDomainCode_HasTitleAndKnownStatus(string code)
     {
         var (resolved, status, title) = ErrorCatalog.Resolve(code);
 
         Assert.Equal(code, resolved);
         Assert.False(string.IsNullOrWhiteSpace(title));
-        Assert.InRange(status, 400, 499);
+        Assert.True(status is (>= 400 and <= 499) or 503, $"HTTP {status}"); // 503: đang bảo trì (E-019)
     }
 
     [Theory]
@@ -33,7 +33,10 @@ public class ErrorCatalogTests
     [InlineData(ErrorCodes.SessionExpired, 401)]
     [InlineData(ErrorCodes.InvalidInput, 400)]
     [InlineData(ErrorCodes.Forbidden, 403)]
-    public void Resolve_AccountCodes_UseHttpStatusFromSrs(string code, int expected)
+    [InlineData(ErrorCodes.UnderMaintenance, 503)]
+    [InlineData(ErrorCodes.QrOutdated, 409)]
+    [InlineData(ErrorCodes.MaintenanceRequired, 422)]
+    public void Resolve_KnownCodes_UseHttpStatusFromSrs(string code, int expected)
     {
         Assert.Equal(expected, ErrorCatalog.Resolve(code).Status);
     }
