@@ -5,6 +5,11 @@ namespace SportHub.Domain.Entities;
 /// <summary>Một dải giờ liên tiếp trên một sân trong đơn (BR-002). Thuộc aggregate <see cref="BookingOrder"/>.</summary>
 public class BookingCourtItem
 {
+    private const int DepositPercent = 20;
+
+    /// <summary>Nhận sân được từ 15 phút trước đến 15 phút sau giờ bắt đầu (BR-009).</summary>
+    private static readonly TimeSpan CheckInWindow = TimeSpan.FromMinutes(15);
+
     private readonly List<BookingSlot> _slots = new();
 
     public Guid Id { get; private set; }
@@ -23,6 +28,9 @@ public class BookingCourtItem
     /// <summary>Thành tiền = tổng đơn giá snapshot các ô giờ (BR-004). Không lưu.</summary>
     public int Subtotal => _slots.Sum(s => s.AppliedUnitPrice);
 
+    /// <summary>Tiền cọc 20%. Luôn là số nguyên vì đơn giá là bội số 1.000 (BR-004). Không lưu.</summary>
+    public int DepositAmount => Subtotal * DepositPercent / 100;
+
     /// <summary>Hạng mục chưa bị hủy.</summary>
     public bool IsActive => ItemStatus is ItemStatus.Confirmed or ItemStatus.CheckedIn or ItemStatus.Completed;
 
@@ -40,6 +48,26 @@ public class BookingCourtItem
         EndTime = endTime;
         ItemStatus = ItemStatus.Confirmed;
     }
+
+    /// <summary>Khách tại quầy nhận sân luôn khi đã vào cửa sổ nhận sân hoặc ô đang diễn ra (FR-010, D-01).</summary>
+    internal void CheckInIfOpen(DateTimeOffset now)
+    {
+        if (!IsTooEarlyToCheckIn(now)) CheckIn(now);
+    }
+
+    internal bool IsTooEarlyToCheckIn(DateTimeOffset now) => now < StartTime - CheckInWindow;
+
+    /// <summary>Đang chờ nhận và trong cửa sổ nhận sân, tính cả hai mốc (BR-009).</summary>
+    internal bool CanCheckIn(DateTimeOffset now)
+        => ItemStatus == ItemStatus.Confirmed && !IsTooEarlyToCheckIn(now) && now <= StartTime + CheckInWindow;
+
+    internal void CheckIn(DateTimeOffset now)
+    {
+        ItemStatus = ItemStatus.CheckedIn;
+        CheckedInAt = now;
+    }
+
+    internal void RecordPayment(int amount) => ItemPaidAmount = amount;
 
     internal void AddSlot(DateOnly playDate, short slotHour, int appliedUnitPrice)
         => _slots.Add(new BookingSlot(Id, CourtId, playDate, slotHour, appliedUnitPrice));

@@ -1,6 +1,7 @@
 using Microsoft.OpenApi;
 using SportHub.Api.Common;
 using SportHub.Api.Errors;
+using SportHub.Application.Features.Uc01Auth;
 using SportHub.Application.Features.Uc07MyBookings;
 using SportHub.Application.Features.Uc08CancelBooking;
 using SportHub.Infrastructure;
@@ -31,6 +32,7 @@ builder.Services.AddSwaggerGen(o =>
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<AuthUseCase>();
 builder.Services.AddScoped<MyBookingsUseCase>();
 builder.Services.AddScoped<CancelBookingUseCase>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
