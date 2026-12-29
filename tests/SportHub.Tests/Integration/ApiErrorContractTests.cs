@@ -53,7 +53,7 @@ public class ApiErrorContractTests : IAsyncLifetime
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
         var paths = doc.RootElement.GetProperty("paths").EnumerateObject().Select(p => p.Name).ToList();
         Assert.Contains("/api/owner/schedule", paths);
-        Assert.Contains("/api/bookings/cart/validate", paths);
+        Assert.Contains("/api/bookings/validate", paths);
         Assert.True(doc.RootElement.GetProperty("components").GetProperty("securitySchemes").TryGetProperty("Bearer", out _));
     }
 }

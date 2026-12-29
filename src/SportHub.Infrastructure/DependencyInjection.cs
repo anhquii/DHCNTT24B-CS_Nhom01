@@ -1,9 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SportHub.Application.Abstractions;
+using SportHub.Application.Features.Uc04BookOnline;
+using SportHub.Application.Features.Uc05QrPayment;
+using SportHub.Application.Features.Uc09OwnerSchedule;
+using SportHub.Application.Features.Uc10WalkInBooking;
+using SportHub.Application.Features.Uc11CheckIn;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
+using SportHub.Infrastructure.Persistence.Repositories;
+using SportHub.Infrastructure.Security;
 using SportHub.Infrastructure.Services;
 
 namespace SportHub.Infrastructure;
@@ -41,8 +49,24 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IClock, SystemClock>();
-        // TODO(UC-01/02, B): đăng ký IAccountService, ITokenService, IRefreshTokenRepository
-        // TODO(UC-04/11, A): đăng ký IQrSigner
+        services.AddScoped<IAccountService, AccountService>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IUserProfileRepository, UserProfileRepository>();
+
+        services.AddSingleton<IQrSigner>(new HmacQrSigner(config["Qr:SigningKey"]));
+        services.AddScoped<IAccountLock, AccountLock>();
+        // Decorator: bỏ lớp Logging ở đây thì log mất, use case không phải sửa (file 04 mục 3)
+        services.AddScoped<BookingRepository>();
+        services.AddScoped<IBookingRepository>(sp => new LoggingBookingRepository(
+            sp.GetRequiredService<BookingRepository>(), sp.GetRequiredService<ILogger<LoggingBookingRepository>>()));
+        services.AddScoped<BookOnlineUseCase>();
+        services.AddScoped<PayBookingUseCase>();
+        services.AddScoped<IOwnerScheduleRepository, OwnerScheduleRepository>();
+        services.AddScoped<OwnerScheduleUseCase>();
+        services.AddScoped<WalkInBookingUseCase>();
+        services.AddScoped<ICheckInRepository, CheckInRepository>();
+        services.AddScoped<CheckInUseCase>();
         return services;
     }
 }
