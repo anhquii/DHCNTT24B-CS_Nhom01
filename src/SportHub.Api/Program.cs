@@ -1,6 +1,7 @@
 using Microsoft.OpenApi;
 using SportHub.Api.Common;
 using SportHub.Api.Errors;
+using SportHub.Application.Features.Uc01Auth;
 using SportHub.Application.Features.Uc06ProMembership;
 using SportHub.Infrastructure;
 using SportHub.Infrastructure.Persistence;
@@ -30,6 +31,7 @@ builder.Services.AddSwaggerGen(o =>
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddScoped<AuthUseCase>();
 builder.Services.AddScoped<ProMembershipUseCase>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
