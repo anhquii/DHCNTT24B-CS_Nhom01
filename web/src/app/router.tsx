@@ -6,6 +6,7 @@ import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage';
 import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage';
 import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPage';
 import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
+import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -60,7 +61,7 @@ export const router = createBrowserRouter([
         path: routes.ownerCourts,
         element: (
           <RequireOwner>
-            <PlaceholderPage title="Cấu hình sân & giá (UC-14)" />
+            <OwnerConfigPage />
           </RequireOwner>
         ),
       },
