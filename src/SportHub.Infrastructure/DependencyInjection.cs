@@ -7,6 +7,8 @@ using SportHub.Application.Events;
 using SportHub.Application.Features.Uc04BookOnline;
 using SportHub.Application.Features.Uc05QrPayment;
 using SportHub.Application.Features.Uc06ProMembership;
+using SportHub.Application.Features.Uc07MyBookings;
+using SportHub.Application.Features.Uc08CancelBooking;
 using SportHub.Application.Features.Uc09OwnerSchedule;
 using SportHub.Application.Features.Uc10WalkInBooking;
 using SportHub.Application.Features.Uc11CheckIn;
@@ -63,6 +65,8 @@ public static class DependencyInjection
         services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
+        services.AddScoped<IMyBookingsReadRepository, MyBookingsReadRepository>();
+        services.AddScoped<ICancelBookingRepository, CancelBookingRepository>();
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
