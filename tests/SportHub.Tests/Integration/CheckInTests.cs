@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SportHub.Application.Abstractions;
 using SportHub.Application.Features.Uc10WalkInBooking;
 using SportHub.Domain.Common;
 using SportHub.Domain.Entities;
@@ -164,10 +163,5 @@ public class CheckInTests : IAsyncLifetime
         Assert.Equal(status, res.StatusCode);
         using var body = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
         Assert.Equal(code, body.RootElement.GetProperty("code").GetString());
-    }
-
-    private sealed class TestClock : IClock
-    {
-        public DateTimeOffset Now { get; set; }
     }
 }
