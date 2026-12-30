@@ -43,6 +43,24 @@ public class SystemPricingConfig
         UpdatedAt = updatedAt;
     }
 
+    public void Update(
+        int openHour, int closeHour, int peakStartHour, int peakEndHour,
+        int normalPriceFree, int peakPriceFree, int normalPricePro, int peakPricePro,
+        int proPlanPrice, int proDurationDays, DateTimeOffset updatedAt)
+    {
+        OpenHour = openHour;
+        CloseHour = closeHour;
+        PeakStartHour = peakStartHour;
+        PeakEndHour = peakEndHour;
+        NormalPriceFree = normalPriceFree;
+        PeakPriceFree = peakPriceFree;
+        NormalPricePro = normalPricePro;
+        PeakPricePro = peakPricePro;
+        ProPlanPrice = proPlanPrice;
+        ProDurationDays = proDurationDays;
+        UpdatedAt = updatedAt;
+    }
+
     /// <summary>Bật bảo trì; chỉ được ngoài giờ hoạt động để không cắt ngang khách (BR-016).</summary>
     public void StartMaintenance(DateTimeOffset now)
     {

@@ -13,9 +13,10 @@ using SportHub.Application.Features.Uc08CancelBooking;
 using SportHub.Application.Features.Uc09OwnerSchedule;
 using SportHub.Application.Features.Uc10WalkInBooking;
 using SportHub.Application.Features.Uc11CheckIn;
+using SportHub.Application.Features.Uc12CounterSettlement;
+using SportHub.Application.Features.Uc14OwnerConfig;
 using SportHub.Domain.Events;
 using SportHub.Infrastructure.Events;
-using SportHub.Application.Features.Uc12CounterSettlement;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
 using SportHub.Infrastructure.Persistence.Repositories;
@@ -69,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
         services.AddScoped<IMyBookingsReadRepository, MyBookingsReadRepository>();
         services.AddScoped<ICancelBookingRepository, CancelBookingRepository>();
+        services.AddScoped<IOwnerConfigRepository, OwnerConfigRepository>();
 
         services.AddScoped<IAccountService, AccountService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
