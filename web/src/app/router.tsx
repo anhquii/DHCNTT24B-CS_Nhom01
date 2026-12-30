@@ -7,10 +7,10 @@ import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage';
 import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPage';
 import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
 import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage';
+import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerRevenuePage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
-import { PlaceholderPage } from './PlaceholderPage';
 import { SupportPage } from './SupportPage';
 import { routes } from './routes';
 
@@ -69,7 +69,7 @@ export const router = createBrowserRouter([
         path: routes.ownerRevenue,
         element: (
           <RequireOwner>
-            <PlaceholderPage title="Thống kê doanh thu (UC-15)" />
+            <OwnerRevenuePage />
           </RequireOwner>
         ),
       },
