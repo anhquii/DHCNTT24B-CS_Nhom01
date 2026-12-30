@@ -3,11 +3,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SportHub.Application.Abstractions;
+using SportHub.Application.Events;
 using SportHub.Application.Features.Uc04BookOnline;
 using SportHub.Application.Features.Uc05QrPayment;
+using SportHub.Application.Features.Uc06ProMembership;
 using SportHub.Application.Features.Uc09OwnerSchedule;
 using SportHub.Application.Features.Uc10WalkInBooking;
 using SportHub.Application.Features.Uc11CheckIn;
+using SportHub.Domain.Events;
+using SportHub.Infrastructure.Events;
 using SportHub.Application.Features.Uc12CounterSettlement;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
@@ -50,6 +54,16 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IClock, SystemClock>();
+        // Observer: IEventPublisher + AuditLogHandler (phần B)
+        services.AddScoped<IEventPublisher, EventPublisher>();
+        services.AddScoped<IAuditLogWriter, EfAuditLogWriter>();
+        services.AddScoped<AuditLogHandler>();
+        services.AddScoped<IEventHandler<PaymentRecorded>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<ItemCancelled>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
+
         services.AddScoped<IAccountService, AccountService>();
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
