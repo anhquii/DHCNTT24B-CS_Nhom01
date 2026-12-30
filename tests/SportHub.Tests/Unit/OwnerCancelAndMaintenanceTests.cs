@@ -22,14 +22,15 @@ public class OwnerCancelAndMaintenanceTests
 
     private static BookingOrder CreatePaidOrder(bool payInFull, bool checkedIn)
     {
+        // checkedIn = true tạo lúc 17:50 (trong cửa sổ Check-in sớm trước 18:00)
         var order = BookingOrder.CreateWalkIn("Khách", null, PlayDate, MembershipTier.Free,
-            [new CourtSelection(1, [18, 19])], Config, checkedIn ? At(18) : At(9));
+            [new CourtSelection(1, [18, 19])], Config, checkedIn ? At(18).AddMinutes(-10) : At(9));
         order.ConfirmPayment(payInFull, "100001", "qr");
         return order;
     }
 
     [Fact]
-    public async Task OwnerCancel_CheckedInItem_RefundsFullAndPublishesRefundAndCancelEvents()
+    public async Task OwnerCancel_CheckedInBeforeStart_RefundsFullAndPublishesRefundAndCancelEvents()
     {
         var ownerId = Guid.NewGuid();
         var order = CreatePaidOrder(payInFull: true, checkedIn: true);
@@ -39,7 +40,7 @@ public class OwnerCancelAndMaintenanceTests
         var events = new Mock<IEventPublisher>();
         var uow = new Mock<IUnitOfWork>();
         var clock = new Mock<IClock>();
-        clock.Setup(c => c.Now).Returns(At(18).AddMinutes(30));
+        clock.Setup(c => c.Now).Returns(At(18).AddMinutes(-5));
 
         var receipt = await new OwnerCancelUseCase(repo.Object, uow.Object, events.Object, clock.Object)
             .CancelAsync(itemId, ownerId);
@@ -52,6 +53,24 @@ public class OwnerCancelAndMaintenanceTests
         events.Verify(e => e.PublishAsync(It.Is<RefundIssued>(x => x.ActorUserId == ownerId && x.Amount == 240_000), default), Times.Once);
         events.Verify(e => e.PublishAsync(It.Is<ItemCancelled>(x => x.ActorUserId == ownerId && x.Reason == CancelReason.Owner), default), Times.Once);
         uow.Verify(u => u.CommitAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task OwnerCancel_AtExactStartTime_ThrowsCancelTooLateAndRollsBack()
+    {
+        var order = CreatePaidOrder(payInFull: false, checkedIn: true);
+        var itemId = order.Items.Single().Id;
+        var repo = new Mock<IOwnerCancelRepository>();
+        repo.Setup(r => r.FindOrderByItemForUpdateAsync(itemId, default)).ReturnsAsync(order);
+        var uow = new Mock<IUnitOfWork>();
+        var clock = new Mock<IClock>();
+        clock.Setup(c => c.Now).Returns(At(18));
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            new OwnerCancelUseCase(repo.Object, uow.Object, Mock.Of<IEventPublisher>(), clock.Object).CancelAsync(itemId));
+
+        Assert.Equal(ErrorCodes.CancelTooLate, ex.Code);
+        uow.Verify(u => u.RollbackAsync(default), Times.Once);
     }
 
     [Fact]

@@ -55,7 +55,7 @@ public class OwnerScheduleUseCase
         {
             var booking = new OwnerBooking(order.Id, item.Id, customerName, order.CheckInCode,
                 JsonNamingPolicy.SnakeCaseUpper.ConvertName(item.ItemStatus.ToString()),
-                item.StartTime, item.EndTime, item.Remaining);
+                item.StartTime, item.EndTime, item.Remaining, item.ItemPaidAmount);
             foreach (var slot in item.Slots.Where(s => s.IsActiveSlot))
                 booked.Add((slot.CourtId, slot.SlotHour), booking);
         }

@@ -265,6 +265,8 @@ public class BookingOrder
             case CancelReason.Owner:
                 if (item.ItemStatus == ItemStatus.Completed || !item.IsActive)
                     throw new DomainException(ErrorCodes.InvalidInput, "Hạng mục đã hoàn tất hoặc đã hủy trước đó.");
+                if (now >= item.StartTime)
+                    throw new DomainException(ErrorCodes.CancelTooLate);
                 targetStatus = ItemStatus.CancelledByOwner;
                 break;
 
