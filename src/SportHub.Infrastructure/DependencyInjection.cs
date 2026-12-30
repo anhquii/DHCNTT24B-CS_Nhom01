@@ -15,6 +15,9 @@ using SportHub.Application.Features.Uc11CheckIn;
 using SportHub.Domain.Events;
 using SportHub.Infrastructure.Events;
 using SportHub.Application.Features.Uc12CounterSettlement;
+using SportHub.Application.Features.Uc13OwnerCancel;
+using SportHub.Application.Features.Uc16AutoCancelNoShow;
+using SportHub.Application.Features.Uc17AutoComplete;
 using SportHub.Infrastructure.Identity;
 using SportHub.Infrastructure.Persistence;
 using SportHub.Infrastructure.Persistence.Repositories;
@@ -64,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<IEventHandler<ItemCancelled>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IEventHandler<ItemCheckedIn>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
         services.AddScoped<IMyBookingsReadRepository, MyBookingsReadRepository>();
         services.AddScoped<ICancelBookingRepository, CancelBookingRepository>();
@@ -88,6 +92,12 @@ public static class DependencyInjection
         services.AddScoped<CheckInUseCase>();
         services.AddScoped<ICounterSettlementRepository, CounterSettlementRepository>();
         services.AddScoped<CounterSettlementUseCase>();
+        services.AddScoped<IOwnerCancelRepository, OwnerCancelRepository>();
+        services.AddScoped<OwnerCancelUseCase>();
+        services.AddScoped<IAutoCancelNoShowRepository, AutoCancelNoShowRepository>();
+        services.AddScoped<AutoCancelNoShowUseCase>();
+        services.AddScoped<IAutoCompleteRepository, AutoCompleteRepository>();
+        services.AddScoped<AutoCompleteUseCase>();
         return services;
     }
 }

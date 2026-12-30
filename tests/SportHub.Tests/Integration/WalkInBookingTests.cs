@@ -150,7 +150,7 @@ public class WalkInBookingTests : IAsyncLifetime
             await _factory.CreateClientAs(Guid.NewGuid(), "CUSTOMER").PostAsJsonAsync("/api/owner/walk-in-bookings", new { }),
             HttpStatusCode.Forbidden, ErrorCodes.Forbidden);
 
-    private HttpClient OwnerClient() => _factory.CreateClientAs(Guid.NewGuid(), "OWNER");
+    private HttpClient OwnerClient() => _factory.CreateClientAs(_fx.TestOwnerId, "OWNER");
 
     private Task<HttpResponseMessage> CreateAsync(
         string? name, string? phone, bool payInFull, params (int CourtId, int[] SlotHours)[] items)

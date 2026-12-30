@@ -41,3 +41,10 @@ public sealed record PricingConfigChanged(
     string OldValueJson,
     string NewValueJson,
     DateTimeOffset OccurredAt) : IDomainEvent;
+
+/// <summary>Phát khi Chủ sân Check-in nhận một hạng mục sân (UC-11).</summary>
+public sealed record ItemCheckedIn(
+    Guid? ActorUserId,
+    Guid OrderId,
+    Guid ItemId,
+    DateTimeOffset OccurredAt) : IDomainEvent;
