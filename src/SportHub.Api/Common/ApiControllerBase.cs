@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using SportHub.Api.Errors;
+using SportHub.Domain.Errors;
 
 namespace SportHub.Api.Common;
 
@@ -11,6 +13,11 @@ namespace SportHub.Api.Common;
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError, "application/problem+json")]
 public abstract class ApiControllerBase : ControllerBase
 {
+    /// <summary>Lấy Id tài khoản từ claim <c>sub</c> của JWT hiện tại.</summary>
+    protected Guid CurrentUserId => Guid.TryParse(User.FindFirstValue("sub"), out var id)
+        ? id
+        : throw new DomainException(ErrorCodes.SessionExpired);
+
     /// <summary>Trả 501 cho endpoint đang ở dạng khung.</summary>
     protected ObjectResult NotImplementedYet()
     {

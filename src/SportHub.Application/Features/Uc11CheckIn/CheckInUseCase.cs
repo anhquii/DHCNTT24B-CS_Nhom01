@@ -2,6 +2,7 @@ using System.Text.Json;
 using SportHub.Application.Abstractions;
 using SportHub.Domain.Entities;
 using SportHub.Domain.Errors;
+using SportHub.Domain.Events;
 
 namespace SportHub.Application.Features.Uc11CheckIn;
 
@@ -13,13 +14,16 @@ public class CheckInUseCase
     private readonly ICheckInRepository _orders;
     private readonly IQrSigner _qrSigner;
     private readonly IUnitOfWork _uow;
+    private readonly IEventPublisher _events;
     private readonly IClock _clock;
 
-    public CheckInUseCase(ICheckInRepository orders, IQrSigner qrSigner, IUnitOfWork uow, IClock clock)
+    public CheckInUseCase(ICheckInRepository orders, IQrSigner qrSigner, IUnitOfWork uow,
+        IEventPublisher events, IClock clock)
     {
         _orders = orders;
         _qrSigner = qrSigner;
         _uow = uow;
+        _events = events;
         _clock = clock;
     }
 
@@ -31,15 +35,17 @@ public class CheckInUseCase
     }
 
     /// <summary>Nhận đồng loạt mọi sân đủ điều kiện của đơn.</summary>
-    public async Task<CheckInResult> ConfirmAsync(string codeOrQr, CancellationToken ct = default)
+    public async Task<CheckInResult> ConfirmAsync(string codeOrQr, CancellationToken ct = default, Guid? actorUserId = null)
     {
         var orderId = await ResolveOrderIdAsync(codeOrQr, ct);
         await _uow.BeginTransactionAsync(ct);
         try
         {
             var order = await _orders.FindOrderForUpdateAsync(orderId, ct) ?? throw NotFound();
-            var checkedIn = order.CheckIn(_clock.Now); // lấy giờ sau khi khóa, chờ lâu quá hạn thì bị từ chối
-            // shortcut: chưa ghi AuditLog, gọi IEventPublisher ở đây khi PR UC-07/08 vào main
+            var now = _clock.Now;
+            var checkedIn = order.CheckIn(now); // lấy giờ sau khi khóa, chờ lâu quá hạn thì bị từ chối
+            foreach (var item in checkedIn)
+                await _events.PublishAsync(new ItemCheckedIn(actorUserId, order.Id, item.Id, now), ct);
             await _uow.CommitAsync(ct);
             return ToResult(order, checkedIn);
         }

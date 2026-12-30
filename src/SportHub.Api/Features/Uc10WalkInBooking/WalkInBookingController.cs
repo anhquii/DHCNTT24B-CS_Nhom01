@@ -23,5 +23,5 @@ public class WalkInBookingController : ApiControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity, "application/problem+json")]
     public async Task<ActionResult<WalkInReceipt>> Create(WalkInBookingRequest request, CancellationToken ct)
         => await _walkIn.CreateAsync(request.WalkInName, request.WalkInPhone, request.PlayDate!.Value,
-            CourtSelectionRequest.ToSelections(request.Items), request.PayInFull!.Value, ct);
+            CourtSelectionRequest.ToSelections(request.Items), request.PayInFull!.Value, ct, CurrentUserId);
 }

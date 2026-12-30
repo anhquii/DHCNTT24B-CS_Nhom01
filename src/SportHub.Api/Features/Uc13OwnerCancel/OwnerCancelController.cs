@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportHub.Api.Common;
+using SportHub.Application.Features.Uc13OwnerCancel;
 
 namespace SportHub.Api.Features.Uc13OwnerCancel;
 
@@ -9,6 +10,14 @@ namespace SportHub.Api.Features.Uc13OwnerCancel;
 [Route("api/owner/items")]
 public class OwnerCancelController : ApiControllerBase
 {
+    private readonly OwnerCancelUseCase _cancel;
+
+    public OwnerCancelController(OwnerCancelUseCase cancel) => _cancel = cancel;
+
+    /// <summary>Chủ sân hủy một hạng mục chưa hoàn tất; hoàn 100% số đã trả, giải phóng ô chưa bắt đầu.</summary>
     [HttpPost("{itemId:guid}/cancel")]
-    public IActionResult Cancel(Guid itemId) => NotImplementedYet();
+    [ProducesResponseType<OwnerCancelReceipt>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
+    public async Task<ActionResult<OwnerCancelReceipt>> Cancel(Guid itemId, CancellationToken ct)
+        => await _cancel.CancelAsync(itemId, CurrentUserId, ct);
 }

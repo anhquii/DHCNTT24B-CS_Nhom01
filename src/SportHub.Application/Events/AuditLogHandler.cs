@@ -12,7 +12,8 @@ public class AuditLogHandler :
     IEventHandler<PaymentRecorded>,
     IEventHandler<ItemCancelled>,
     IEventHandler<RefundIssued>,
-    IEventHandler<PricingConfigChanged>
+    IEventHandler<PricingConfigChanged>,
+    IEventHandler<ItemCheckedIn>
 {
     private readonly IAuditLogWriter _writer;
 
@@ -56,5 +57,15 @@ public class AuditLogHandler :
             entityId: "1",
             oldValueJson: e.OldValueJson,
             newValueJson: e.NewValueJson,
+            createdAt: e.OccurredAt), ct);
+
+    public Task HandleAsync(ItemCheckedIn e, CancellationToken ct = default)
+        => _writer.WriteAsync(new AuditLog(
+            e.ActorUserId,
+            actionType: "ITEM_CHECKED_IN",
+            entityName: "booking_court_item",
+            entityId: e.ItemId.ToString(),
+            oldValueJson: null,
+            newValueJson: JsonSerializer.Serialize(new { e.OrderId, e.ItemId }),
             createdAt: e.OccurredAt), ct);
 }

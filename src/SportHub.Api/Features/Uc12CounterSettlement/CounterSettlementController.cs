@@ -19,5 +19,5 @@ public class CounterSettlementController : ApiControllerBase
     [ProducesResponseType<SettlementReceipt>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]
     public async Task<ActionResult<SettlementReceipt>> Settle(Guid itemId, CancellationToken ct)
-        => await _settlement.SettleAsync(itemId, ct);
+        => await _settlement.SettleAsync(itemId, ct, CurrentUserId);
 }
