@@ -1,0 +1,391 @@
+.summaryCard {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  width: var(--layout-summary-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: sticky;
+  top: calc(var(--layout-topbar-h) + var(--space-4));
+}
+
+.summaryEmptyCard {
+  background: var(--color-surface-subtle);
+}
+
+.headRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  line-height: var(--line-height-base);
+}
+
+.counter {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.emptyDesc {
+  margin: 0;
+  font-size: var(--font-size-xs-plus);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-base);
+}
+
+.disabledNoticeBtn {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xs-plus);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--space-3) var(--space-4);
+  cursor: not-allowed;
+}
+
+.itemsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.courtItem {
+  background: var(--color-surface-subtle);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.courtItemInvalid {
+  border-color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.courtMeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.courtName {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.courtHours {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.courtHoursWarn {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}
+
+.priceAndRemove {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.itemPrice {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.removeBtn {
+  width: var(--space-6);
+  height: var(--space-6);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.removeBtn:hover {
+  background: var(--color-border);
+  color: var(--color-text);
+}
+
+.addCourtBtn {
+  width: 100%;
+  min-height: var(--slot-row-h);
+  border-radius: var(--radius-md);
+  border: var(--border-width) solid var(--color-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xs-plus);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.addCourtBtn:hover:not(:disabled) {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-text);
+}
+
+.addCourtBtn:disabled {
+  background: var(--color-disabled-bg);
+  border-color: var(--color-border);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.divider {
+  height: var(--border-width);
+  background: var(--color-border);
+  width: 100%;
+}
+
+.paySection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.payLabel {
+  margin: 0;
+  font-size: var(--font-size-xs-plus);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+}
+
+.payOption {
+  width: 100%;
+  text-align: left;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  font-family: var(--font-family-base);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease;
+}
+
+.payOptionActive {
+  background: var(--color-primary-soft);
+  border: var(--border-width-strong) solid var(--color-primary);
+}
+
+.payOptionTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-size-xs-plus);
+  color: var(--color-text);
+}
+
+.payOptionActive .payOptionTop {
+  color: var(--color-primary);
+}
+
+.payOptionTitle {
+  font-weight: var(--font-weight-semibold);
+}
+
+.payOptionAmount {
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.payOptionHint {
+  font-size: var(--font-size-2xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.totalsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.totalRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--font-size-xs-plus);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.totalRowValue {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
+
+.payNowRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.payNowLabel {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.payNowValue {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.submitBtn {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.submitBtn:disabled {
+  background: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+  cursor: not-allowed;
+}
+
+.clearBtn {
+  width: 100%;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  padding: var(--space-2);
+  cursor: pointer;
+}
+
+.clearBtn:hover {
+  color: var(--color-text);
+  background: var(--color-surface-subtle);
+}
+
+.mobileStickyBar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .summaryCard {
+    width: 100%;
+    position: static;
+  }
+}
+
+@media (max-width: 767px) {
+  .mobileStickyBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    background: var(--color-surface);
+    border-top: var(--border-width) solid var(--color-border);
+    padding: var(--space-3) var(--space-4);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .mobileBarMeta {
+    display: flex;
+    flex-direction: column;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobileBarSub {
+    font-size: var(--font-size-2xs);
+    color: var(--color-text-muted);
+  }
+
+  .mobileBarAmount {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    line-height: var(--line-height-tight);
+  }
+
+  .mobileBarCta {
+    min-height: var(--touch-target-min);
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-family: var(--font-family-base);
+    font-size: var(--font-size-xs-plus);
+    font-weight: var(--font-weight-semibold);
+    padding: var(--space-2) var(--space-4);
+    cursor: pointer;
+  }
+
+  .mobileBarCta:disabled {
+    background: var(--color-disabled-bg);
+    color: var(--color-disabled-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addCourtBtn,
+  .payOption,
+  .submitBtn {
+    transition: none;
+  }
+}

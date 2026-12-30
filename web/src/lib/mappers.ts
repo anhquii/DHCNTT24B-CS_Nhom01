@@ -120,8 +120,13 @@ export const sharedScheduleApi = {
       tier: effectiveTier,
       openHour: raw.pricing.openHour,
       closeHour: raw.pricing.closeHour,
+      peakStartHour: raw.pricing.peakStartHour,
+      peakEndHour: raw.pricing.peakEndHour,
+      normalPrice: effectiveTier === 'PRO' ? raw.pricing.normalPricePro : raw.pricing.normalPriceFree,
+      peakPrice: effectiveTier === 'PRO' ? raw.pricing.peakPricePro : raw.pricing.peakPriceFree,
       courts: raw.courts.map((c) => ({
         courtId: c.courtId,
+        courtNumber: c.courtNumber,
         courtName: c.courtName,
         slots: c.slots.map((s) => ({
           hour: s.slotHour,

@@ -12,6 +12,7 @@ export const routes = {
   bookingDetail: '/my-bookings/:id',
   proPlan: '/pro',
   // OWNER
+  ownerOverview: '/owner',
   ownerDispatch: '/owner/dispatch',
   ownerCourts: '/owner/courts',
   ownerRevenue: '/owner/revenue',

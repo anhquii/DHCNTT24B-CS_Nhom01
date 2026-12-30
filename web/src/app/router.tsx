@@ -1,11 +1,13 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
+import { useAuth } from '../auth/AuthContext';
 import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage';
-import { OwnerDispatchPage } from '../features/uc-03-lich-san/OwnerDispatchPage';
-import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage';
+import { BookingSchedulePage } from '../features/uc-04-dat-san/BookingSchedulePage';
 import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage';
 import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPage';
 import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
+import { OwnerDispatchWorkspacePage } from '../features/uc-09-13-dieu-phoi/OwnerDispatchWorkspacePage';
+import { OwnerOverviewPage } from '../features/uc-09-13-dieu-phoi/OwnerOverviewPage';
 import { OwnerConfigPage } from '../features/uc-14-cau-hinh-san-gia/OwnerConfigPage';
 import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerRevenuePage';
 import { AccountPage } from './AccountPage';
@@ -14,9 +16,15 @@ import { HomePage } from './HomePage';
 import { SupportPage } from './SupportPage';
 import { routes } from './routes';
 
-/**
- * Bảng route khung chung. Mỗi nhánh feature/uc-* thay PlaceholderPage bằng màn UC tương ứng.
- */
+/** Chủ sân vào "/" thì mở thẳng Tổng quan A00 theo file 05 mục 5. */
+function RoleHomeGate() {
+  const { user } = useAuth();
+  if (user?.role === 'OWNER') {
+    return <Navigate to={routes.ownerOverview} replace />;
+  }
+  return <HomePage />;
+}
+
 export const router = createBrowserRouter([
   { path: routes.login, element: <AuthPage mode="login" /> },
   { path: routes.register, element: <AuthPage mode="register" /> },
@@ -27,8 +35,8 @@ export const router = createBrowserRouter([
       </RequireLoggedIn>
     ),
     children: [
-      { path: routes.home, element: <HomePage /> },
-      { path: routes.courts, element: <SchedulePage /> },
+      { path: routes.home, element: <RoleHomeGate /> },
+      { path: routes.courts, element: <BookingSchedulePage /> },
       { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
       { path: routes.support, element: <SupportPage /> },
       { path: routes.account, element: <AccountPage /> },
@@ -50,10 +58,18 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: routes.ownerOverview,
+        element: (
+          <RequireOwner>
+            <OwnerOverviewPage />
+          </RequireOwner>
+        ),
+      },
+      {
         path: routes.ownerDispatch,
         element: (
           <RequireOwner>
-            <OwnerDispatchPage />
+            <OwnerDispatchWorkspacePage />
           </RequireOwner>
         ),
       },

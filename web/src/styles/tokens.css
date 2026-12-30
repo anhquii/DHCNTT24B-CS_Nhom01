@@ -1,79 +1,134 @@
 /*
- * SportHub — Design Tokens (nguồn duy nhất theo docs/05-UI-UX-SportHub.md mục 2 & 3).
- * Mọi file CSS của component/màn hình chỉ dùng var(--...) từ file này.
+ * SportHub — Design Tokens v2 (docs/05-UI-UX-SportHub.md mục 2, 3 và Figma "SportHub · Design System & UI").
+ * Nguồn giá trị duy nhất: CSS của component/màn hình chỉ dùng var(--...) từ file này.
  */
 :root {
-  /* Màu chủ đạo & ngữ nghĩa */
-  --color-primary: #15803d;
-  --color-primary-hover: #166534;
-  --color-primary-soft: #dcfce7;
-  --color-on-primary: #ffffff;
-
-  --color-text: #111827;
-  --color-text-muted: #4b5563;
-  --color-border: #d1d5db;
-  --color-border-strong: #6b7280;
-  --color-bg: #f9fafb;
+  /* Nền và bề mặt trung tính lạnh */
+  --color-bg: #f5f5f7;
   --color-surface: #ffffff;
+  --color-surface-subtle: #fafafc;
+  --color-ink-nav: #111113;
+  --color-ink-nav-line: #27272a;
 
-  --color-danger: #b91c1c;
-  --color-danger-hover: #991b1b;
-  --color-danger-soft: #fee2e2;
-  --color-focus: #1d4ed8;
+  /* Chữ */
+  --color-text: #1d1d1f;
+  --color-text-muted: #6e6e73;
+  --color-text-soft: #4b5563;
+  --color-text-faint: #8e8e93;
 
-  --color-warning-bg: #fef3c7;
+  /* Viền */
+  --color-border: #e5e5ea;
+  --color-border-strong: #86868b;
+  --color-border-soft: #d2d2d7;
+
+  /* Màu nhấn duy nhất */
+  --color-primary: #166534;
+  --color-primary-hover: #14532d;
+  --color-primary-soft: #ecfdf3;
+  --color-on-primary: #ffffff;
+  --color-brand-accent: #4ade80;
+
+  /* Ngữ nghĩa */
+  --color-danger: #c81e1e;
+  --color-danger-hover: #a51818;
+  --color-danger-soft: #fef2f2;
+  --color-warning-bg: #fffbeb;
   --color-warning-text: #92400e;
-  --color-warning-border: #b45309;
+  --color-warning-border: #d97706;
+  --color-peak-text: #b45309;
+  --color-focus: #0058cc;
+  --color-disabled-bg: #f2f2f5;
+  --color-disabled-text: #6e6e73;
+  --color-info: #0058cc;
+  --color-info-soft: #eaf2ff;
 
-  --color-disabled-bg: #f3f4f6;
-  --color-disabled-text: #6b7280;
+  /* Điều hướng nền tối */
+  --color-nav-text: #a1a1aa;
+  --color-nav-label: #71717a;
+  --color-nav-active-bg: rgba(255, 255, 255, 0.1);
+  --color-on-dark: #ffffff;
+  --color-backdrop: rgba(29, 29, 31, 0.55);
 
-  --color-info: #1d4ed8;
-  --color-info-soft: #dbeafe;
+  /* Biểu đồ */
+  --color-chart-muted: #d4d4d8;
+  --color-chart-strong: #1d1d1f;
 
-  /* Ô giờ: đúng 04 màu theo BR-007 & file 05 mục 3 */
-  --slot-past-bg: #e5e7eb;
-  --slot-past-text: #4b5563;
-  --slot-past-border: #6b7280;
+  /* Ô giờ: 04 màu SRS + trạng thái Đang diễn ra của quầy (D-01) */
+  --slot-past-bg: #f2f2f5;
+  --slot-past-text: #6e6e73;
+  --slot-past-border: #e8e8ed;
 
   --slot-free-bg: #ffffff;
-  --slot-free-text: #111827;
-  --slot-free-border: #6b7280;
+  --slot-free-text: #1d1d1f;
+  --slot-free-border: #d2d2d7;
 
-  --slot-selected-bg: #fef08a;
-  --slot-selected-text: #713f12;
-  --slot-selected-border: #a16207;
+  --slot-selected-bg: #fef9e7;
+  --slot-selected-text: #92400e;
+  --slot-selected-border: #d97706;
 
-  --slot-booked-bg: #fee2e2;
+  --slot-booked-bg: #fef2f2;
   --slot-booked-text: #991b1b;
-  --slot-booked-border: #b91c1c;
+  --slot-booked-border: #fecaca;
+  --slot-booked-border-strong: #f87171;
 
-  /* Kiểu chữ (Be Vietnam Pro) */
+  --slot-ongoing-bg: #f5f5f7;
+  --slot-ongoing-border: #86868b;
+
+  /* Kiểu chữ */
   --font-family-base: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-size-3xs: 10px;
+  --font-size-2xs: 11px;
+  --font-size-xs: 12px;
+  --font-size-xs-plus: 13px;
   --font-size-sm: 14px;
   --font-size-base: 16px;
   --font-size-lg: 18px;
   --font-size-xl: 22px;
   --font-size-2xl: 28px;
-  --line-height-base: 1.5;
+  --font-size-3xl: 34px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --line-height-tight: 1.28;
+  --line-height-base: 1.45;
 
   /* Khoảng cách */
+  --space-0: 2px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
+  --space-7: 40px;
+  --space-8: 56px;
 
-  /* Bo góc, đổ bóng, chuyển động */
+  /* Bo góc, viền, đổ bóng, chuyển động */
+  --radius-xs: 3px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
-  --radius-xl: 20px;
-  --shadow-card: 0 1px 3px rgba(17, 24, 39, 0.08), 0 1px 2px rgba(17, 24, 39, 0.04);
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+  --border-width-strong: 1.5px;
+  --shadow-card: 0 8px 24px rgba(17, 17, 19, 0.08);
   --motion-fast: 120ms;
-  --motion-base: 200ms;
+  --motion-base: 180ms;
 
-  /* Vùng chạm tiếp cận (file 05 mục 6) */
+  /* Kích thước bố cục (Figma) */
   --touch-target-min: 44px;
+  --slot-row-h: 40px;
+  --slot-time-col-w: 104px;
+  --layout-sidebar-w: 212px;
+  --layout-topbar-h: 56px;
+  --layout-summary-w: 356px;
+  --layout-panel-w: 312px;
+  --layout-dialog-w: 420px;
+  --layout-content-max: 1440px;
+  --qr-size-lg: 168px;
+  --qr-size-md: 132px;
+  --qr-size-sm: 96px;
+  --chart-plot-h: 140px;
 }
