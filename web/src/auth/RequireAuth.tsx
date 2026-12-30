@@ -2,6 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { useAuth } from './AuthContext';
 import { Loading } from '../shared/Feedback';
+import { routes } from '../app/routes';
 
 function buildLoginPath(target: string, sessionExpired: boolean): string {
   const params = new URLSearchParams();
@@ -30,7 +31,7 @@ export function RequireLoggedIn({ children }: { children: ReactNode }) {
 /**
  * Bảo vệ các màn hình dành cho Khách hàng (CUSTOMER):
  * - Chưa đăng nhập → chuyển sang /login?redirect=... rồi quay lại màn đó.
- * - Sai vai trò (OWNER) → chuyển về màn mặc định của OWNER (/owner/dispatch).
+ * - Sai vai trò (OWNER) → chuyển về màn Tổng quan của OWNER (/owner).
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading, sessionExpired } = useAuth();
@@ -42,7 +43,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to={buildLoginPath(target, sessionExpired)} replace />;
   }
   if (user.role !== 'CUSTOMER') {
-    return <Navigate to="/owner/dispatch" replace />;
+    return <Navigate to={routes.ownerOverview} replace />;
   }
   return <>{children}</>;
 }
@@ -62,7 +63,7 @@ export function RequireOwner({ children }: { children: ReactNode }) {
     return <Navigate to={buildLoginPath(target, sessionExpired)} replace />;
   }
   if (user.role !== 'OWNER') {
-    return <Navigate to="/courts" replace />;
+    return <Navigate to={routes.courts} replace />;
   }
   return <>{children}</>;
 }

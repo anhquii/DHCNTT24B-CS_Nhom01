@@ -67,13 +67,17 @@ public class OwnerCancelTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Cancel_CheckedInItemMidSession_RefundsFullAndReleasesOnlyFutureSlots()
+    public async Task Cancel_CheckedInBeforeStart_RefundsFullAndReleasesAllSlots()
     {
-        // D-02: Chủ sân hủy sau Check-in (18:30 trong ca 18:00-20:00) -> hoàn 100%, chỉ nhả ô 19:00, giữ ô 18:00
-        var order = await BookAsync(checkedIn: true, payInFull: true, (1, [18, 19]));
+        // D-02: Khách đã Check-in sớm lúc 17:50 cho ca 18:00-20:00, Chủ sân hủy lúc 17:55 (< StartTime) -> hoàn 100%, nhả cả 2 ô
+        _clock.Now = At(18).AddMinutes(-10);
+        using var scope = _factory.Services.CreateScope();
+        var walkIn = scope.ServiceProvider.GetRequiredService<WalkInBookingUseCase>();
+        var order = await walkIn.CreateAsync("Khách hủy", null, _playDate,
+            [new CourtSelection(1, [18, 19])], true, default, _fx.TestOwnerId);
         var itemId = order.Items[0].ItemId;
-        _clock.Now = At(18).AddMinutes(30);
 
+        _clock.Now = At(18).AddMinutes(-5);
         var res = await _owner.PostAsync($"/api/owner/items/{itemId}/cancel", null);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
 
@@ -82,8 +86,24 @@ public class OwnerCancelTests : IAsyncLifetime
 
         await using var db = _fx.CreateContext();
         var slots = await db.BookingSlots.Where(s => s.BookingCourtItemId == itemId).OrderBy(s => s.SlotHour).ToListAsync();
-        Assert.True(slots[0].IsActiveSlot);  // 18:00 đã bắt đầu -> giữ nguyên (BR-012)
-        Assert.False(slots[1].IsActiveSlot); // 19:00 chưa bắt đầu -> giải phóng
+        Assert.All(slots, s => Assert.False(s.IsActiveSlot));
+    }
+
+    [Fact]
+    public async Task Cancel_AtOrAfterStartTime_Returns422CancelTooLate()
+    {
+        var order = await BookAsync(checkedIn: true, payInFull: false, (1, [18, 19]));
+        var itemId = order.Items[0].ItemId;
+        _clock.Now = At(18); // đúng mốc bắt đầu ca chơi -> không được hủy nữa
+
+        var res = await _owner.PostAsync($"/api/owner/items/{itemId}/cancel", null);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, res.StatusCode);
+        var problem = JsonDocument.Parse(await res.Content.ReadAsStringAsync()).RootElement;
+        Assert.Equal(ErrorCodes.CancelTooLate, problem.GetProperty("code").GetString());
+
+        await using var db = _fx.CreateContext();
+        var slots = await db.BookingSlots.Where(s => s.BookingCourtItemId == itemId).ToListAsync();
+        Assert.All(slots, s => Assert.True(s.IsActiveSlot));
     }
 
     [Fact]

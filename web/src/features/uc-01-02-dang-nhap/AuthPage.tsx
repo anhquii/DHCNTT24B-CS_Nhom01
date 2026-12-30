@@ -134,7 +134,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       signIn(res);
       toast.show(`Chào mừng ${res.user.fullName} quay trở lại!`, 'success');
       const safeRedirect = redirectParam && redirectParam.startsWith('/') ? redirectParam : null;
-      const defaultPath = res.user.role === 'OWNER' ? '/owner/dispatch' : '/courts';
+      const defaultPath = res.user.role === 'OWNER' ? '/owner' : '/courts';
       navigate(safeRedirect ?? defaultPath, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
