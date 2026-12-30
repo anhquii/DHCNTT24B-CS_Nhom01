@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
 import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage';
+import { OwnerDispatchPage } from '../features/uc-03-lich-san/OwnerDispatchPage';
 import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
@@ -48,7 +49,7 @@ export const router = createBrowserRouter([
         path: routes.ownerDispatch,
         element: (
           <RequireOwner>
-            <PlaceholderPage title="Điều phối sân (UC-09..13)" />
+            <OwnerDispatchPage />
           </RequireOwner>
         ),
       },
