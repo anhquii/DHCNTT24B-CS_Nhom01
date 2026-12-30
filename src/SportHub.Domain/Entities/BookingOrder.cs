@@ -185,6 +185,25 @@ public class BookingOrder
         return ready;
     }
 
+    /// <summary>
+    /// Thu phần còn lại của một sân khách đã nhận (FR-013); thu sau giờ chơi thì đóng ca luôn (FR-012b).
+    /// Sân chưa nhận, đã hủy hoặc đã thu đủ thì từ chối.
+    /// </summary>
+    /// <returns>Số tiền vừa thu.</returns>
+    public int SettleItem(Guid itemId, DateTimeOffset now)
+    {
+        var item = _items.SingleOrDefault(i => i.Id == itemId);
+        if (item is not { ItemStatus: ItemStatus.CheckedIn } || item.Remaining == 0)
+            throw new DomainException(ErrorCodes.InvalidInput, "Hạng mục chưa nhận sân hoặc không còn tiền phải thu.");
+
+        var amount = item.CollectRemaining();
+        item.CompleteIfDone(now);
+        // Đơn đã kết thúc thì trả lại mã cho đơn khác dùng (BR-008)
+        if (!_items.Any(i => i.ItemStatus is ItemStatus.Confirmed or ItemStatus.CheckedIn))
+            IsCodeActive = false;
+        return amount;
+    }
+
     /// <summary>Mã nhận sân: chữ số đầu là số sân, là 0 khi đơn từ 02 sân, sau đó 05 chữ số (BR-008).</summary>
     public static string BuildCheckInCode(IReadOnlyCollection<int> courtNumbers, int suffix)
         => $"{(courtNumbers.Count == 1 ? courtNumbers.First() : 0)}{suffix:D5}";

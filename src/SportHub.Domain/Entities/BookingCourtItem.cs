@@ -69,6 +69,21 @@ public class BookingCourtItem
 
     internal void RecordPayment(int amount) => ItemPaidAmount = amount;
 
+    /// <summary>Thu nốt phần còn lại, trả về số tiền vừa thu.</summary>
+    internal int CollectRemaining()
+    {
+        var amount = Remaining;
+        ItemPaidAmount += amount;
+        return amount;
+    }
+
+    /// <summary>Đã nhận sân, thu đủ và hết giờ chơi thì hoàn tất (BR-012).</summary>
+    internal void CompleteIfDone(DateTimeOffset now)
+    {
+        if (ItemStatus == ItemStatus.CheckedIn && Remaining == 0 && now >= EndTime)
+            ItemStatus = ItemStatus.Completed;
+    }
+
     internal void AddSlot(DateOnly playDate, short slotHour, int appliedUnitPrice)
         => _slots.Add(new BookingSlot(Id, CourtId, playDate, slotHour, appliedUnitPrice));
 

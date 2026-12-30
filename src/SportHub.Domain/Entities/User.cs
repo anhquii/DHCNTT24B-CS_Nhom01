@@ -39,4 +39,20 @@ public class User
         var expiresLocal = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(ProExpiresAt.Value, vietnamZone).DateTime);
         return playDate <= expiresLocal ? MembershipTier.Pro : MembershipTier.Free;
     }
+
+    /// <summary>
+    /// Mua mới hoặc gia hạn Gói Pro (BR-005):
+    /// nếu chưa có hoặc đã hết hạn thì tính từ <paramref name="now"/>, còn hạn thì cộng dồn từ <see cref="ProExpiresAt"/>.
+    /// </summary>
+    public (DateTimeOffset? PreviousExpiresAt, DateTimeOffset NewExpiresAt) ExtendPro(DateTimeOffset now, int durationDays)
+    {
+        if (durationDays <= 0)
+            throw new DomainException(ErrorCodes.InvalidInput, "Thời hạn Gói Pro phải lớn hơn 0 ngày.");
+
+        var previous = ProExpiresAt;
+        var baseTime = previous is not null && previous.Value > now ? previous.Value : now;
+        var next = baseTime.AddDays(durationDays);
+        ProExpiresAt = next;
+        return (previous, next);
+    }
 }
