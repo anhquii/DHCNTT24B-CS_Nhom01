@@ -29,7 +29,8 @@ public class WalkInBookingUseCase
 
     /// <summary>Tạo đơn, thu 20% hoặc 100% và khóa ô trong một giao dịch. Đang bảo trì vẫn đặt được (BR-016).</summary>
     public async Task<WalkInReceipt> CreateAsync(string? walkInName, string? walkInPhone, DateOnly playDate,
-        IReadOnlyCollection<CourtSelection> selections, bool payInFull, CancellationToken ct = default)
+        IReadOnlyCollection<CourtSelection> selections, bool payInFull, CancellationToken ct = default,
+        Guid? actorUserId = null)
     {
         var phone = string.IsNullOrWhiteSpace(walkInPhone) ? null : PhoneNumber.Create(walkInPhone);
         var tier = await GetTierAsync(phone, playDate, ct);
@@ -41,7 +42,7 @@ public class WalkInBookingUseCase
                 await _bookings.LockCourtsAsync(selections.Select(s => s.CourtId), ct);
                 var order = BookingOrder.CreateWalkIn(walkInName, phone, playDate, tier, selections,
                     await _bookings.GetPricingConfigAsync(ct), _clock.Now);
-                await _bookOnline.AddPaidOrderAsync(order, payInFull, qrReference: null, ct);
+                await _bookOnline.AddPaidOrderAsync(order, payInFull, qrReference: null, ct, actorUserId);
                 return order;
             }, ct);
             return ToReceipt(saved);

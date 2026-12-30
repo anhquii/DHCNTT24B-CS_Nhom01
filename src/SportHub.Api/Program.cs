@@ -1,6 +1,7 @@
 using Microsoft.OpenApi;
 using SportHub.Api.Common;
 using SportHub.Api.Errors;
+using SportHub.Api.Services;
 using SportHub.Application.Features.Uc01Auth;
 using SportHub.Application.Features.Uc03Schedule;
 using SportHub.Application.Features.Uc06ProMembership;
@@ -43,6 +44,7 @@ builder.Services.AddScoped<MyBookingsUseCase>();
 builder.Services.AddScoped<CancelBookingUseCase>();
 builder.Services.AddScoped<OwnerConfigUseCase>();
 builder.Services.AddScoped<OwnerRevenueUseCase>();
+builder.Services.AddHostedService<BookingMaintenanceHostedService>();
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
 // CORS: chỉ origin của web; AllowCredentials để cookie refresh token đi kèm (file 04 mục 7)

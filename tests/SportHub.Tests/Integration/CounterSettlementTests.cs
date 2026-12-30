@@ -27,7 +27,7 @@ public class CounterSettlementTests : IAsyncLifetime
     {
         _fx = fx;
         _factory = new ApiFactory(fx.ConnectionString, _clock);
-        _owner = _factory.CreateClientAs(Guid.NewGuid(), "OWNER");
+        _owner = _factory.CreateClientAs(fx.TestOwnerId, "OWNER");
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

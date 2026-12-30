@@ -204,6 +204,24 @@ public class BookingOrder
         return amount;
     }
 
+    /// <summary>Đóng mọi hạng mục đã nhận sân, thu đủ và hết giờ chơi (FR-012b, BR-012).</summary>
+    /// <returns>Số hạng mục vừa chuyển sang COMPLETED.</returns>
+    public int CompleteEligibleItems(DateTimeOffset now)
+    {
+        var completed = 0;
+        foreach (var item in _items)
+        {
+            if (item.ItemStatus == ItemStatus.CheckedIn && item.Remaining == 0 && now >= item.EndTime)
+            {
+                item.CompleteIfDone(now);
+                completed++;
+            }
+        }
+        if (completed > 0 && !_items.Any(i => i.ItemStatus is ItemStatus.Confirmed or ItemStatus.CheckedIn))
+            IsCodeActive = false;
+        return completed;
+    }
+
     /// <summary>Mã nhận sân: chữ số đầu là số sân, là 0 khi đơn từ 02 sân, sau đó 05 chữ số (BR-008).</summary>
     public static string BuildCheckInCode(IReadOnlyCollection<int> courtNumbers, int suffix)
         => $"{(courtNumbers.Count == 1 ? courtNumbers.First() : 0)}{suffix:D5}";

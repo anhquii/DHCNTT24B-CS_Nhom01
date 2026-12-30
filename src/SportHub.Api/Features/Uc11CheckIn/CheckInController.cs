@@ -27,5 +27,5 @@ public class CheckInController : ApiControllerBase
     [HttpPost("{code}")]
     [ProducesResponseType<CheckInResult>(StatusCodes.Status200OK)]
     public async Task<ActionResult<CheckInResult>> Confirm(string code, CancellationToken ct)
-        => await _checkIn.ConfirmAsync(code, ct);
+        => await _checkIn.ConfirmAsync(code, ct, CurrentUserId);
 }

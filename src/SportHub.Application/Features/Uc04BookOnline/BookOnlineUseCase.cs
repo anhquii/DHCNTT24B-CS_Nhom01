@@ -5,6 +5,7 @@ using SportHub.Domain.Common;
 using SportHub.Domain.Entities;
 using SportHub.Domain.Enums;
 using SportHub.Domain.Errors;
+using SportHub.Domain.Events;
 
 namespace SportHub.Application.Features.Uc04BookOnline;
 
@@ -18,15 +19,17 @@ public class BookOnlineUseCase
     private readonly IAccountLock _accountLock;
     private readonly IUnitOfWork _uow;
     private readonly IQrSigner _qrSigner;
+    private readonly IEventPublisher _events;
     private readonly IClock _clock;
 
     public BookOnlineUseCase(IBookingRepository bookings, IAccountLock accountLock, IUnitOfWork uow,
-        IQrSigner qrSigner, IClock clock)
+        IQrSigner qrSigner, IEventPublisher events, IClock clock)
     {
         _bookings = bookings;
         _accountLock = accountLock;
         _uow = uow;
         _qrSigner = qrSigner;
+        _events = events;
         _clock = clock;
     }
 
@@ -96,7 +99,8 @@ public class BookOnlineUseCase
     }
 
     /// <summary>Ghi nhận tiền, cấp mã nhận sân và chứng từ cho đơn vừa tạo; gọi trong giao dịch. UC-10 dùng chung.</summary>
-    internal async Task AddPaidOrderAsync(BookingOrder order, bool payInFull, string? qrReference, CancellationToken ct)
+    internal async Task AddPaidOrderAsync(BookingOrder order, bool payInFull, string? qrReference,
+        CancellationToken ct, Guid? actorUserId = null)
     {
         var courtNumbers = await _bookings.GetCourtNumbersAsync(ct);
         order.ConfirmPayment(payInFull,
@@ -104,10 +108,12 @@ public class BookOnlineUseCase
                 RandomNumberGenerator.GetInt32(100_000)),
             _qrSigner.Sign(order.Id, order.Items.Max(i => i.EndTime)));
 
+        var txType = payInFull ? TransactionType.FullPay : TransactionType.DepositPay;
+        var paidAmount = order.Items.Sum(i => i.ItemPaidAmount);
         _bookings.Add(order, new PaymentTransaction(
-            payInFull ? TransactionType.FullPay : TransactionType.DepositPay,
-            order.Items.Sum(i => i.ItemPaidAmount), order.CreatedAt, bookingOrderId: order.Id, qrReference: qrReference));
-        // shortcut: chưa ghi AuditLog, gọi IEventPublisher ở đây khi PR UC-07/08 vào main
+            txType, paidAmount, order.CreatedAt, bookingOrderId: order.Id, qrReference: qrReference));
+        await _events.PublishAsync(new PaymentRecorded(
+            actorUserId ?? order.UserId, "booking_order", order.Id.ToString(), txType, paidAmount, qrReference, order.CreatedAt), ct);
     }
 
     internal async Task EnsureCourtsExistAsync(IEnumerable<CourtSelection> selections, CancellationToken ct)
