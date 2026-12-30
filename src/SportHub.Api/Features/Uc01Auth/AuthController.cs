@@ -95,8 +95,8 @@ public class AuthController : ApiControllerBase
         Response.Cookies.Append(RefreshCookieName, token, new CookieOptions
         {
             HttpOnly = true,
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
             Path = "/api/auth",
             Expires = expiresAt,
         });
@@ -107,8 +107,8 @@ public class AuthController : ApiControllerBase
         Response.Cookies.Delete(RefreshCookieName, new CookieOptions
         {
             HttpOnly = true,
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Lax,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
             Path = "/api/auth",
         });
     }
@@ -120,6 +120,7 @@ public sealed record RegisterRequest(
     string FullName,
 
     [Required(ErrorMessage = "Vui lòng nhập số điện thoại.")]
+    [RegularExpression(@"^\s*(\+84|0)([\s.\-]?\d){9}\s*$", ErrorMessage = "Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0 hoặc +84.")]
     string Phone,
 
     [Required(ErrorMessage = "Vui lòng nhập email.")]

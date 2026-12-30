@@ -36,6 +36,11 @@ public class AuthFlowTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Created, regRes.StatusCode);
         var setCookie = ExtractRefreshCookie(regRes);
         Assert.False(string.IsNullOrWhiteSpace(setCookie));
+        Assert.True(regRes.Headers.TryGetValues("Set-Cookie", out var rawCookies));
+        var refreshHeader = rawCookies!.Single(c => c.StartsWith($"{AuthController.RefreshCookieName}=", StringComparison.Ordinal));
+        Assert.Contains("httponly", refreshHeader, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", refreshHeader, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", refreshHeader, StringComparison.OrdinalIgnoreCase);
 
         var body = await regRes.Content.ReadFromJsonAsync<AuthResponse>();
         Assert.NotNull(body);
