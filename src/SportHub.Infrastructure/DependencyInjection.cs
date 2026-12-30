@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SportHub.Application.Abstractions;
 using SportHub.Application.Events;
+using SportHub.Application.Features.Uc03Schedule;
 using SportHub.Application.Features.Uc04BookOnline;
 using SportHub.Application.Features.Uc05QrPayment;
 using SportHub.Application.Features.Uc06ProMembership;
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<IEventHandler<ItemCancelled>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
+        services.AddScoped<IScheduleReadRepository, ScheduleReadRepository>();
         services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
         services.AddScoped<IMyBookingsReadRepository, MyBookingsReadRepository>();
         services.AddScoped<ICancelBookingRepository, CancelBookingRepository>();
