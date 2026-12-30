@@ -3,6 +3,7 @@ import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth'
 import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage';
 import { OwnerDispatchPage } from '../features/uc-03-lich-san/OwnerDispatchPage';
 import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage';
+import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage';
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
@@ -28,7 +29,7 @@ export const router = createBrowserRouter([
       { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
       { path: routes.support, element: <SupportPage /> },
       { path: routes.account, element: <AccountPage /> },
-      { path: routes.proPlan, element: <PlaceholderPage title="Gói Pro (UC-06)" /> },
+      { path: routes.proPlan, element: <ProMembershipPage /> },
       {
         path: routes.myBookings,
         element: (
