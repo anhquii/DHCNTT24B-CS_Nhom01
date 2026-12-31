@@ -14,7 +14,7 @@ export const SRS_ERRORS = {
   'E-SportHub-009': 'Tài khoản không đủ quyền thực hiện.',
   'E-SportHub-010': 'Đơn chưa xác nhận thu đủ phần tiền còn lại tại quầy nên chưa thể hoàn tất.',
   'E-SportHub-011': 'Hạng mục sân đã tự động hủy do quá hạn nhận sân 15 phút.',
-  'E-SportHub-012': 'Số điện thoại đã được đăng ký hoặc thông tin đăng nhập không đúng.',
+  'E-SportHub-012': 'Email, số điện thoại hoặc mật khẩu không đúng.',
   'E-SportHub-013': 'Đã vào thời gian nhận sân, không thể hủy trực tuyến.',
   'E-SportHub-014': 'Đơn giá phải là số nguyên dương và là bội số của 1.000 VNĐ.',
   'E-SportHub-015': 'Số điện thoại hoặc email đã được đăng ký.',

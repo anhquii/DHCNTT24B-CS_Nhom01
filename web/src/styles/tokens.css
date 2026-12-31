@@ -3,17 +3,20 @@
  * Mọi file CSS của component/màn hình chỉ dùng var(--...) từ file này.
  */
 :root {
-  /* Màu chủ đạo & ngữ nghĩa */
+  /* Màu chủ đạo & ngữ nghĩa (xanh lá tinh tế kết hợp nền sáng hiện đại) */
   --color-primary: #15803d;
   --color-primary-hover: #166534;
   --color-primary-soft: #dcfce7;
+  --color-primary-teal: #0f6b5e;
+  --color-ink-dark: #0b1420;
+  --color-ink-forest: #0c1f17;
   --color-on-primary: #ffffff;
 
-  --color-text: #111827;
-  --color-text-muted: #4b5563;
-  --color-border: #d1d5db;
-  --color-border-strong: #6b7280;
-  --color-bg: #f9fafb;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-strong: #94a3b8;
+  --color-bg: #f8fafc;
   --color-surface: #ffffff;
 
   --color-danger: #b91c1c;
@@ -48,8 +51,9 @@
   --slot-booked-text: #991b1b;
   --slot-booked-border: #b91c1c;
 
-  /* Kiểu chữ (Be Vietnam Pro) */
+  /* Kiểu chữ (Be Vietnam Pro + Playfair Display italic cho điểm nhấn biên tập) */
   --font-family-base: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-family-editorial: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-size-sm: 14px;
   --font-size-base: 16px;
   --font-size-lg: 18px;

@@ -1,9 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { X } from '@phosphor-icons/react';
 import { IconCourtGrid } from './Icons';
+import { ToastContext, type Tone } from './toastContext';
 
 // ===== Alert =====
-type Tone = 'info' | 'success' | 'warning' | 'error';
 export function Alert({ tone = 'info', title, children }: { tone?: Tone; title?: string; children?: ReactNode }) {
   return (
     <div className={`alert alert-${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
@@ -52,7 +52,10 @@ const FOCUSABLE_SELECTOR =
 export function Modal({ open, title, subtitle, icon, className = '', onClose, children, footer }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,8 +119,6 @@ export function Modal({ open, title, subtitle, icon, className = '', onClose, ch
 
 // ===== Toast =====
 interface ToastItem { id: number; tone: Tone; message: string }
-interface ToastApi { show: (message: string, tone?: Tone) => void }
-const ToastContext = createContext<ToastApi>({ show: () => undefined });
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
@@ -147,5 +148,3 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     </ToastContext.Provider>
   );
 }
-
-export const useToast = () => useContext(ToastContext);

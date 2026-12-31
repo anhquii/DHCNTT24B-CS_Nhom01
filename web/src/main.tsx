@@ -11,6 +11,7 @@ import '@fontsource/be-vietnam-pro/latin-600.css';
 import '@fontsource/be-vietnam-pro/latin-700.css';
 import './styles/tokens.css';
 import './styles/global.css';
+import './styles/editorial.css';
 import { AuthProvider } from './auth/AuthContext';
 import { ToastProvider } from './shared/Feedback';
 import { router } from './app/router';

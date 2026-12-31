@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
+import { useAuth } from '../auth/useAuth';
 import {
   IconCourtGrid,
   IconHeadset,
@@ -11,7 +11,7 @@ import { Button, StatusBadge } from '../shared/ui';
 import { formatDateTime } from '../lib/format';
 
 export function AccountPage() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, openAuthModal } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -31,21 +31,26 @@ export function AccountPage() {
             </p>
           </div>
           <div className="row-gap">
-            <Link to="/login" className="btn btn-primary">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => openAuthModal('login', { redirectTo: '/account' })}
+            >
               Đăng nhập ngay
-            </Link>
-            <Link
-              to="/register"
+            </button>
+            <button
+              type="button"
               className="btn btn-ghost"
               style={{ background: 'rgba(255,255,255,0.12)', color: '#fff', borderColor: 'rgba(255,255,255,0.28)' }}
+              onClick={() => openAuthModal('register', { redirectTo: '/account' })}
             >
               Đăng ký tài khoản
-            </Link>
+            </button>
           </div>
         </div>
 
         <div className="account-grid">
-          <Link to="/courts" className="card" style={{ color: 'inherit' }}>
+          <Link to="/" className="card" style={{ color: 'inherit' }}>
             <span className="quick-icon quick-icon-green" style={{ marginBottom: 12 }}>
               <IconCourtGrid width={24} height={24} />
             </span>
@@ -65,13 +70,13 @@ export function AccountPage() {
             </p>
           </Link>
 
-          <Link to="/support" className="card" style={{ color: 'inherit' }}>
+          <Link to="/terms" className="card" style={{ color: 'inherit' }}>
             <span className="quick-icon quick-icon-purple" style={{ marginBottom: 12 }}>
               <IconHeadset width={24} height={24} />
             </span>
-            <h3>CSKH trực tuyến</h3>
+            <h3>Điều khoản &amp; Quy định</h3>
             <p className="muted small" style={{ margin: 0 }}>
-              Tư vấn đặt sân cố định cho câu lạc bộ, giải đáp chính sách hoàn tiền &amp; nhận sân.
+              Tra cứu quy định đặt sân, chính sách hoàn tiền, Check-in ±15 phút và quyền lợi Gói Pro.
             </p>
           </Link>
         </div>
@@ -154,7 +159,7 @@ export function AccountPage() {
             </p>
           </Link>
 
-          <Link to="/courts" className="card" style={{ color: 'inherit' }}>
+          <Link to="/" className="card" style={{ color: 'inherit' }}>
             <span className="quick-icon quick-icon-blue" style={{ marginBottom: 12 }}>
               <IconOrderTicket width={24} height={24} />
             </span>
@@ -186,7 +191,7 @@ export function AccountPage() {
             </p>
           </Link>
 
-          <Link to="/courts" className="card" style={{ color: 'inherit' }}>
+          <Link to="/" className="card" style={{ color: 'inherit' }}>
             <span className="quick-icon quick-icon-green" style={{ marginBottom: 12 }}>
               <IconCourtGrid width={24} height={24} />
             </span>
@@ -196,13 +201,13 @@ export function AccountPage() {
             </p>
           </Link>
 
-          <Link to="/support" className="card" style={{ color: 'inherit' }}>
+          <Link to="/terms" className="card" style={{ color: 'inherit' }}>
             <span className="quick-icon quick-icon-purple" style={{ marginBottom: 12 }}>
               <IconHeadset width={24} height={24} />
             </span>
-            <h3>CSKH trực tuyến</h3>
+            <h3>Điều khoản &amp; Quy định</h3>
             <p className="muted small" style={{ margin: 0 }}>
-              Liên hệ đội ngũ vận hành cụm sân hoặc tra cứu quy định Check-in &amp; hoàn tiền.
+              Tra cứu quy định đặt sân, chính sách Check-in ±15 phút và hoàn tiền hủy lịch.
             </p>
           </Link>
         </div>

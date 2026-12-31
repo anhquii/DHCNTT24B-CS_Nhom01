@@ -13,12 +13,25 @@ export const normalizePhone = (phone: string) => {
 
 export function validateRegister(v: RegisterRequest): FieldErrors<RegisterRequest> {
   const e: FieldErrors<RegisterRequest> = {};
-  if (v.fullName.trim().length < 2) e.fullName = 'Họ tên phải có ít nhất 2 ký tự.';
-  if (!PHONE_REGEX.test(normalizePhone(v.phone))) e.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0.';
-  if (!EMAIL_REGEX.test(v.email.trim())) e.email = 'Email không hợp lệ.';
-  if (v.password.length < 6) e.password = 'Mật khẩu phải có ít nhất 6 ký tự.';
-  else if (!/[a-zA-Z]/.test(v.password) || !/\d/.test(v.password)) e.password = 'Mật khẩu phải gồm cả chữ và số.';
-  if (v.confirmPassword !== v.password) e.confirmPassword = 'Mật khẩu xác nhận không khớp.';
+  const trimmedName = v.fullName.trim();
+  if (trimmedName.length < 2 || trimmedName.length > 100) {
+    e.fullName = 'Họ tên phải từ 2 đến 100 ký tự.';
+  }
+  if (!PHONE_REGEX.test(normalizePhone(v.phone))) {
+    e.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0.';
+  }
+  const trimmedEmail = v.email.trim();
+  if (!EMAIL_REGEX.test(trimmedEmail) || trimmedEmail.length > 254) {
+    e.email = 'Email không hợp lệ.';
+  }
+  if (v.password.length < 8 || v.password.length > 64) {
+    e.password = 'Mật khẩu từ 8 đến 64 ký tự, có chữ và số.';
+  } else if (!/[a-zA-Z]/.test(v.password) || !/\d/.test(v.password)) {
+    e.password = 'Mật khẩu phải gồm cả chữ và số.';
+  }
+  if (v.confirmPassword !== v.password) {
+    e.confirmPassword = 'Mật khẩu xác nhận không khớp.';
+  }
   return e;
 }
 

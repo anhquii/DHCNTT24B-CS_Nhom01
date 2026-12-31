@@ -40,24 +40,31 @@ export function MyBookingsPage() {
     [searchParams, setSearchParams]
   );
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await bookingApi.list(filter, page, PAGE_SIZE);
-      setOrders(res.items);
-      setTotalPages(res.totalPages);
-      setTotalCount(res.totalCount);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không tải được danh sách đơn đặt sân.');
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await bookingApi.list(filter, page, PAGE_SIZE);
+        if (!active) return;
+        setOrders(res.items);
+        setTotalPages(res.totalPages);
+        setTotalCount(res.totalCount);
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : 'Không tải được danh sách đơn đặt sân.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, [filter, page]);
 
-  useEffect(() => { load(); }, [load]);
-
   const handleTabChange = (next: BookingFilter) => {
+    setLoading(true);
+    setError(null);
     setFilter(next);
     if (page !== 1) setPageInUrl(1);
   };

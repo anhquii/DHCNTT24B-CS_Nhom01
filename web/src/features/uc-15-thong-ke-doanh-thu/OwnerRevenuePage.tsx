@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../lib/client';
 import { revenueApi as ownerApi } from './revenueApi';
 import type { CourtRevenueBreakdownDto, OwnerRevenueReportDto } from '../../lib/types';
 import { Alert, Loading } from '../../shared/Feedback';
-import { MoneyText, Table, type Column, useLiveToday } from '../../shared/ui';
+import { MoneyText, Table, type Column } from '../../shared/ui';
+import { useLiveToday } from '../../shared/useLiveToday';
 import { addDays, formatDate } from '../../lib/format';
 
 type PresetRange = 'day' | 'week' | 'month';
@@ -32,22 +33,25 @@ export function OwnerRevenuePage() {
     }
   };
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await ownerApi.revenue(fromDate, toDate);
-      setReport(data);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không tải được báo cáo doanh thu.');
-    } finally {
-      setLoading(false);
-    }
-  }, [fromDate, toDate]);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    (async () => {
+      try {
+        const data = await ownerApi.revenue(fromDate, toDate);
+        if (!active) return;
+        setReport(data);
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : 'Không tải được báo cáo doanh thu.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fromDate, toDate]);
 
   const courtColumns: Column<CourtRevenueBreakdownDto>[] = [
     { key: 'court', header: 'Sân đấu', render: (c) => <strong>{c.courtName}</strong> },

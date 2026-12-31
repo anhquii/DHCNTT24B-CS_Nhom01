@@ -1,0 +1,485 @@
+/* ===== SportHub Dark Emerald Glass Auth Modal (khung cũ đưa vào Trang chủ) ===== */
+.sh-modal-backdrop {
+  --sh-emerald: #0ce676;
+  --sh-text-muted: rgba(203, 219, 213, 0.76);
+  --sh-input-bg: rgba(255, 255, 255, 0.055);
+  --sh-input-border: rgba(255, 255, 255, 0.16);
+
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(5, 12, 11, 0.68);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  animation: edFadeIn 220ms ease both;
+}
+
+.sh-modal-stage {
+  position: relative;
+  width: min(440px, 100%);
+  margin: auto;
+  animation: edSheetPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sh-dot-matrix {
+  position: absolute;
+  background-image: radial-gradient(rgba(146, 226, 190, 0.28) 1.5px, transparent 1.5px);
+  background-size: 11px 11px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sh-dot-card-top {
+  width: 77px;
+  height: 55px;
+  right: -28px;
+  top: -16px;
+}
+
+.sh-dot-card-bottom {
+  width: 66px;
+  height: 55px;
+  left: -24px;
+  bottom: 16px;
+}
+
+.sh-card-neon-frame {
+  position: absolute;
+  inset: -6px -2px;
+  border-radius: 24px;
+  border: 1.6px solid rgba(25, 232, 124, 0.65);
+  box-shadow:
+    0 0 22px rgba(14, 230, 118, 0.22),
+    inset 0 0 14px rgba(14, 230, 118, 0.08);
+  transform: rotate(-4.2deg);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.sh-glass-card {
+  position: relative;
+  z-index: 2;
+  padding: 32px 30px 28px;
+  border-radius: 20px;
+  color: #ffffff;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(36, 224, 130, 0.18) 0%, transparent 44%),
+    radial-gradient(circle at 90% 94%, rgba(24, 210, 118, 0.15) 0%, transparent 46%),
+    linear-gradient(
+      160deg,
+      rgba(26, 48, 43, 0.94) 0%,
+      rgba(15, 29, 28, 0.96) 55%,
+      rgba(11, 24, 23, 0.98) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(24px);
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.58),
+    0 0 44px rgba(8, 212, 110, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.sh-glass-card.is-register {
+  padding: 24px 28px 22px;
+}
+
+.sh-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(226, 240, 234, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.sh-modal-close:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #ffffff;
+}
+
+.sh-modal-close:focus-visible {
+  outline: 2px solid var(--color-focus, #1d4ed8);
+  outline-offset: 2px;
+}
+
+.sh-reg-heading-row {
+  display: grid;
+  grid-template-columns: 38px 1fr 38px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.sh-reg-back {
+  justify-self: start;
+  width: 36px;
+  height: 32px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: rgba(225, 240, 234, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+
+.sh-reg-back:hover {
+  color: #ffffff;
+  transform: translateX(-2px);
+}
+
+.sh-reg-back:focus-visible {
+  outline: 2px solid #29df80;
+  outline-offset: 2px;
+}
+
+.sh-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 36px;
+}
+
+.sh-brand-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #25f289 0%, #05be6b 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 6px 18px rgba(12, 230, 118, 0.4),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.sh-brand-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sh-brand-name {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+}
+
+.sh-brand-tagline {
+  font-size: 0.74rem;
+  color: var(--sh-text-muted);
+  line-height: 1.25;
+}
+
+.sh-welcome {
+  margin: 22px 0 20px;
+}
+
+.sh-welcome.is-compact {
+  margin: 0 0 15px;
+  text-align: center;
+}
+
+.sh-welcome.is-compact h2 {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.sh-welcome h2 {
+  margin: 0 0 4px;
+  font-size: 1.48rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.015em;
+}
+
+.sh-welcome p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--sh-text-muted);
+}
+
+.sh-alert-error {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.sh-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.sh-form.is-register {
+  gap: 10px;
+}
+
+.sh-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sh-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(241, 248, 245, 0.94);
+}
+
+.sh-input-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--sh-input-bg);
+  border: 1px solid var(--sh-input-border);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sh-input-shell:focus-within {
+  border-color: rgba(28, 234, 126, 0.72);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 3px rgba(16, 230, 118, 0.14);
+}
+
+.sh-input-shell:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus, #1d4ed8);
+  outline-offset: 2px;
+}
+
+.sh-input-shell.has-error {
+  border-color: rgba(248, 113, 113, 0.78);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.sh-input-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 13px;
+  padding-right: 9px;
+  color: rgba(196, 214, 207, 0.64);
+  flex-shrink: 0;
+}
+
+.sh-input-shell input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  padding-right: 12px;
+}
+
+.sh-input-shell input:focus,
+.sh-input-shell input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.sh-input-shell input::placeholder {
+  color: rgba(186, 204, 197, 0.48);
+}
+
+.sh-input-shell input:-webkit-autofill,
+.sh-input-shell input:-webkit-autofill:hover,
+.sh-input-shell input:-webkit-autofill:focus,
+.sh-input-shell input:-webkit-autofill:active {
+  -webkit-text-fill-color: #ffffff !important;
+  caret-color: #ffffff;
+  box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  background-color: transparent !important;
+  transition: background-color 999999s ease-in-out 0s;
+}
+
+.sh-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  color: rgba(196, 214, 207, 0.66);
+  padding: 0 12px 0 8px;
+  height: 100%;
+  cursor: pointer;
+}
+
+.sh-eye-btn:hover {
+  color: #ffffff;
+}
+
+.sh-field-hint {
+  color: rgba(186, 204, 197, 0.72);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.sh-field-err {
+  color: #fca5a5;
+  font-size: 0.73rem;
+  line-height: 1.3;
+}
+
+.sh-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+  align-self: flex-start;
+}
+
+.sh-remember input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sh-checkbox {
+  width: 17px;
+  height: 17px;
+  border-radius: 4.5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.16s ease;
+}
+
+.sh-checkbox svg {
+  opacity: 0;
+  transform: scale(0.75);
+  transition: all 0.16s ease;
+}
+
+.sh-remember input:checked + .sh-checkbox {
+  background: #14e377;
+  border-color: #14e377;
+  box-shadow: 0 2px 10px rgba(20, 227, 119, 0.35);
+}
+
+.sh-remember input:checked + .sh-checkbox svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sh-remember-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgba(235, 245, 241, 0.92);
+}
+
+.sh-submit-btn {
+  position: relative;
+  margin-top: 3px;
+  width: 100%;
+  height: 46px;
+  border: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  background: linear-gradient(90deg, #05e373 0%, #10ea7c 54%, #08d66e 100%);
+  color: #042414;
+  font-family: inherit;
+  box-shadow:
+    0 10px 26px rgba(10, 228, 118, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease, filter 0.2s ease;
+}
+
+.sh-submit-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.sh-submit-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.sh-submit-label {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.sh-submit-flare {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  height: 100%;
+  width: 96px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.sh-switch-prompt {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: rgba(203, 219, 213, 0.82);
+}
+
+.sh-switch-link {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-family: inherit;
+  font-size: inherit;
+  color: #1ee37a;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sh-switch-link:hover {
+  color: #5ef7a4;
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .sh-card-neon-frame,
+  .sh-dot-matrix {
+    display: none;
+  }
+  .sh-glass-card {
+    padding: 26px 20px 22px;
+  }
+}

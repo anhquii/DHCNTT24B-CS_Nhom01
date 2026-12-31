@@ -1,20 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Clock } from '@phosphor-icons/react';
 import type { CourtScheduleDto, DispatchSubStatus, Role, SlotDto, Tier } from '../../lib/types';
 import { SRS_ERRORS } from '../../lib/errors';
 import { formatMoney, pad2 } from '../../lib/format';
 import { getCourtSubtitle } from '../../lib/courtMeta';
-
-export interface SelectedSlot {
-  courtId: number;
-  courtName: string;
-  date: string;
-  hour: number;
-  price: number;
-}
-
-export const slotKey = (courtId: number, hour: number) => `${courtId}-${hour}`;
+import { hasAlternateHourGap, slotKey, type SelectedSlot } from './slotUtils';
 
 const DISPATCH_SUB_LABEL: Record<DispatchSubStatus, string> = {
   WAITING_CHECKIN: 'Chờ nhận',
@@ -22,20 +13,14 @@ const DISPATCH_SUB_LABEL: Record<DispatchSubStatus, string> = {
   UNPAID: 'Chưa thu',
 };
 
-/**
- * Kiểm tra quy tắc đặt xen kẽ 1 giờ cho Gói Thường (BR-006, E-SportHub-003):
- * trên cùng một sân trong cùng một ngày, nếu chọn hai khung giờ cách nhau đúng 1 tiếng (vd 9h và 11h bỏ trống 10h) thì chặn.
- */
-export function hasAlternateHourGap(slots: SelectedSlot[], courtId: number): boolean {
-  const hours = slots
-    .filter((s) => s.courtId === courtId)
-    .map((s) => s.hour)
-    .sort((a, b) => a - b);
-  for (let i = 1; i < hours.length; i++) {
-    if (hours[i] - hours[i - 1] === 2) return true;
-  }
-  return false;
-}
+const COURT_IMAGES: Record<number, string> = {
+  1: '/images/court-cluster.jpg',
+  2: '/images/hero-court-banner.jpg',
+  3: '/images/trangchu.png',
+  4: '/images/hero-court-banner.jpg',
+  5: '/images/court-cluster.jpg',
+  6: '/images/trangchu.png',
+};
 
 interface SlotGridProps {
   date: string;
@@ -79,12 +64,6 @@ export function SlotGrid({
 
   const currentCourtId = activeCourtId ?? internalCourtId;
   const activeCourt = courts.find((c) => c.courtId === currentCourtId) ?? courts[0];
-
-  useEffect(() => {
-    if (activeCourtId === undefined && courts.length > 0 && !courts.some((c) => c.courtId === internalCourtId)) {
-      setInternalCourtId(courts[0].courtId);
-    }
-  }, [activeCourtId, courts, internalCourtId]);
 
   if (!activeCourt) return null;
 
@@ -150,8 +129,8 @@ export function SlotGrid({
     let nextIndex: number | null = null;
     if (e.key === 'ArrowRight') nextIndex = Math.min(visibleHours.length - 1, index + 1);
     else if (e.key === 'ArrowLeft') nextIndex = Math.max(0, index - 1);
-    else if (e.key === 'ArrowDown') nextIndex = Math.min(visibleHours.length - 1, index + 2);
-    else if (e.key === 'ArrowUp') nextIndex = Math.max(0, index - 2);
+    else if (e.key === 'ArrowDown') nextIndex = Math.min(visibleHours.length - 1, index + 4);
+    else if (e.key === 'ArrowUp') nextIndex = Math.max(0, index - 4);
 
     if (nextIndex !== null && nextIndex !== index) {
       e.preventDefault();
@@ -161,16 +140,21 @@ export function SlotGrid({
   };
 
   const availableCount = activeCourt.slots.filter((s) => visibleHours.includes(s.hour) && s.status === 'AVAILABLE').length;
+  const minSlotPrice = activeCourt.slots.length > 0
+    ? Math.min(...activeCourt.slots.map((s) => s.price))
+    : tier === 'PRO'
+      ? 50_000
+      : 80_000;
 
   return (
-    <div className="court-grid-shell">
+    <div className="ed-slot-shell">
       {courts.length > 1 && (
-        <div className="court-topbar">
-          <Link to="/" className="back-3d-btn">
-            <ArrowLeft size={16} aria-hidden="true" />
+        <div className="ed-court-topbar">
+          <Link to="/" className="ed-back-pill">
+            <ArrowLeft size={15} aria-hidden="true" />
             <span>Quay lại</span>
           </Link>
-          <div className="court-pills-bar" role="tablist" aria-label="Chọn sân cầu lông">
+          <div className="ed-court-pills" role="tablist" aria-label="Chọn sân cầu lông">
             {courts.map((c) => {
               const isCurrent = c.courtId === activeCourt.courtId;
               const pickedCount = selected.filter((s) => s.courtId === c.courtId).length;
@@ -180,11 +164,11 @@ export function SlotGrid({
                   type="button"
                   role="tab"
                   aria-selected={isCurrent}
-                  className={`court-pill ${isCurrent ? 'active' : ''}`}
+                  className={`ed-court-pill ${isCurrent ? 'is-active' : ''}`}
                   onClick={() => handleSelectCourt(c.courtId)}
                 >
                   <span>{c.courtName}</span>
-                  {pickedCount > 0 && <span className="court-pill-count">{pickedCount}</span>}
+                  {pickedCount > 0 && <span className="ed-court-pill-count">{pickedCount}</span>}
                 </button>
               );
             })}
@@ -192,115 +176,135 @@ export function SlotGrid({
         </div>
       )}
 
-      <div className="court-booking-card">
-        <div className="court-booking-head">
-          <div className="court-booking-title-group">
-            <div className="court-num-badge" aria-hidden="true">{activeCourt.courtId}</div>
-            <div>
-              <h2 className="court-booking-title">Lưới đặt sân — {activeCourt.courtName}</h2>
-              <div className="court-booking-sub">{getCourtSubtitle(activeCourt.courtId)}</div>
+      <div className={`ed-schedule-workspace ${selectionPanel ? 'has-sidebar' : ''}`}>
+        {/* Khung đặt sân chia 2 cột y hệt ảnh mẫu */}
+        <div className="ed-split-booking-card">
+          <div className="ed-split-court-visual">
+            <img
+              src={COURT_IMAGES[activeCourt.courtId] ?? '/images/court-cluster.jpg'}
+              alt={activeCourt.courtName}
+            />
+            <div className="ed-sheet-left-scrim" aria-hidden="true" />
+            <div className="ed-sheet-left-footer">
+              <span className="ed-sheet-left-brand">
+                {role === 'OWNER' ? 'Điều Phối' : 'Đặt Sân'}
+              </span>
+              <span className="ed-sheet-left-price">{formatMoney(minSlotPrice)}</span>
             </div>
           </div>
 
-          {dateControl}
+          <div className="ed-split-court-panel">
+            <div className="ed-sheet-header">
+              <div className="ed-sheet-title-row">
+                <div className="ed-court-badge" aria-hidden="true">
+                  {activeCourt.courtId}
+                </div>
+                <div>
+                  <h2 className="ed-sheet-title">Lưới đặt sân – {activeCourt.courtName}</h2>
+                  <div className="ed-sheet-subtitle">{getCourtSubtitle(activeCourt.courtId)}</div>
+                </div>
+              </div>
+            </div>
 
-          <div className="court-booking-pills">
-            <span className="court-avail-pill">
-              <Clock size={16} aria-hidden="true" />
-              <span>Còn {availableCount}/{visibleHours.length} giờ trống</span>
-            </span>
+            <div className="ed-sheet-controls">
+              {dateControl}
+              <span className="ed-avail-pill">
+                <Clock size={15} aria-hidden="true" />
+                <span>Còn {availableCount}/{visibleHours.length} giờ trống</span>
+              </span>
+            </div>
+
+            {/* Đúng 04 màu trạng thái theo BR-007 & file 05 mục 3 (không dùng "Giữ") */}
+            <div className="ed-legend-bar" aria-label="Chú thích trạng thái">
+              <span className="ed-legend-item">
+                <i className="ed-swatch is-free" aria-hidden="true" />
+                <span>Trống</span>
+              </span>
+              <span className="ed-legend-item">
+                <i className="ed-swatch is-selected" aria-hidden="true" />
+                <span>Đang chọn</span>
+              </span>
+              <span className="ed-legend-item">
+                <i className="ed-swatch is-booked" aria-hidden="true" />
+                <span>Đã đặt</span>
+              </span>
+              <span className="ed-legend-item">
+                <i className="ed-swatch is-past" aria-hidden="true" />
+                <span>Quá giờ</span>
+              </span>
+            </div>
+
+            <div className="ed-slot-grid-4">
+              {visibleHours.map((h, idx) => {
+                const slot = activeCourt.slots.find((s) => s.hour === h);
+                if (!slot) return null;
+
+                const isSelected = selectedSet.has(slotKey(activeCourt.courtId, slot.hour));
+                const isOwnerOngoing = role === 'OWNER' && slot.status === 'PAST' && !!slot.isOngoing;
+                const isDisabledForRole =
+                  (slot.status === 'PAST' && !isOwnerOngoing) ||
+                  (slot.status === 'BOOKED' && role === 'CUSTOMER');
+
+                const stateClass = isSelected
+                  ? 'is-selected'
+                  : slot.status === 'AVAILABLE' || isOwnerOngoing
+                    ? 'is-free'
+                    : slot.status === 'BOOKED'
+                      ? `is-booked ${role === 'OWNER' ? 'is-clickable' : ''}`
+                      : 'is-past';
+
+                let statusLabel: string;
+                if (isSelected) {
+                  statusLabel = 'Đang chọn';
+                } else if (isOwnerOngoing) {
+                  statusLabel = 'Đang diễn ra';
+                } else if (slot.status === 'AVAILABLE') {
+                  statusLabel = slot.isPeak ? 'Trống · Cao điểm' : 'Trống';
+                } else if (slot.status === 'BOOKED') {
+                  const sub =
+                    role === 'OWNER' && slot.dispatchSubStatus
+                      ? ` · ${DISPATCH_SUB_LABEL[slot.dispatchSubStatus]}`
+                      : '';
+                  statusLabel = `Đã đặt${sub}`;
+                } else {
+                  statusLabel = 'Quá giờ';
+                }
+
+                const priceLabel =
+                  isSelected || slot.status === 'AVAILABLE' || isOwnerOngoing
+                    ? formatMoney(slot.price)
+                    : '—';
+
+                return (
+                  <button
+                    key={h}
+                    ref={(el) => {
+                      if (el) slotBtnRefs.current.set(h, el);
+                      else slotBtnRefs.current.delete(h);
+                    }}
+                    type="button"
+                    className={`ed-slot-tile ${stateClass}`}
+                    aria-pressed={isSelected}
+                    aria-disabled={isDisabledForRole || undefined}
+                    aria-label={`${activeCourt.courtName}, ${slot.label}, ${statusLabel}, ${formatMoney(slot.price)}`}
+                    data-status={isSelected ? 'selected' : isOwnerOngoing ? 'ongoing' : slot.status.toLowerCase()}
+                    onClick={() => handleClick(activeCourt, slot)}
+                    onKeyDown={(e) => handleSlotKeyDown(e, idx)}
+                  >
+                    <span className="ed-slot-tile-time">
+                      {pad2(h)}:00 - {pad2(h + 1)}:00
+                    </span>
+                    <span className="ed-slot-tile-status">{statusLabel}</span>
+                    <span className="ed-slot-tile-price">{priceLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Đúng 04 màu trạng thái theo BR-007 & file 05 mục 3 (không dùng "Giữ") */}
-        <div className="court-legend-box" aria-label="Chú thích trạng thái">
-          <div className="court-legend-row">
-            <span className="c-legend-item">
-              <i className="c-swatch c-swatch-free" aria-hidden="true" />
-              <span>Trống</span>
-            </span>
-            <span className="c-legend-item">
-              <i className="c-swatch c-swatch-selected" aria-hidden="true" />
-              <span>Đang chọn</span>
-            </span>
-            <span className="c-legend-item">
-              <i className="c-swatch c-swatch-booked" aria-hidden="true" />
-              <span>Đã đặt</span>
-            </span>
-            <span className="c-legend-item">
-              <i className="c-swatch c-swatch-past" aria-hidden="true" />
-              <span>Quá giờ</span>
-            </span>
-          </div>
-        </div>
-
-        <div className="court-slot-grid">
-          {visibleHours.map((h, idx) => {
-            const slot = activeCourt.slots.find((s) => s.hour === h);
-            if (!slot) return null;
-
-            const isSelected = selectedSet.has(slotKey(activeCourt.courtId, slot.hour));
-            const isOwnerOngoing = role === 'OWNER' && slot.status === 'PAST' && !!slot.isOngoing;
-            const isDisabledForRole =
-              (slot.status === 'PAST' && !isOwnerOngoing) ||
-              (slot.status === 'BOOKED' && role === 'CUSTOMER');
-
-            const visualClass = isSelected
-              ? 'is-selected'
-              : slot.status === 'AVAILABLE' || isOwnerOngoing
-                ? 'is-free'
-                : slot.status === 'BOOKED'
-                  ? `is-booked ${role === 'OWNER' ? 'is-clickable' : ''}`
-                  : 'is-past';
-
-            let statusLabel: string;
-            if (isSelected) {
-              statusLabel = 'Đang chọn';
-            } else if (isOwnerOngoing) {
-              statusLabel = 'Đang diễn ra';
-            } else if (slot.status === 'AVAILABLE') {
-              statusLabel = slot.isPeak ? 'Trống · Cao điểm' : 'Trống';
-            } else if (slot.status === 'BOOKED') {
-              const sub = role === 'OWNER' && slot.dispatchSubStatus ? ` · ${DISPATCH_SUB_LABEL[slot.dispatchSubStatus]}` : '';
-              statusLabel = `Đã đặt${sub}`;
-            } else {
-              statusLabel = 'Quá giờ';
-            }
-
-            const priceLabel =
-              isSelected || slot.status === 'AVAILABLE' || isOwnerOngoing
-                ? formatMoney(slot.price)
-                : '—';
-
-            return (
-              <button
-                key={h}
-                ref={(el) => {
-                  if (el) slotBtnRefs.current.set(h, el);
-                  else slotBtnRefs.current.delete(h);
-                }}
-                type="button"
-                className={`court-slot-card ${visualClass}`}
-                aria-pressed={isSelected}
-                aria-disabled={isDisabledForRole || undefined}
-                aria-label={`${activeCourt.courtName}, ${slot.label}, ${statusLabel}, ${formatMoney(slot.price)}`}
-                data-status={isSelected ? 'selected' : isOwnerOngoing ? 'ongoing' : slot.status.toLowerCase()}
-                onClick={() => handleClick(activeCourt, slot)}
-                onKeyDown={(e) => handleSlotKeyDown(e, idx)}
-              >
-                <div className="court-slot-time">
-                  {pad2(h)}:00 - {pad2(h + 1)}:00
-                </div>
-                <div className="court-slot-bottom">
-                  <span className="court-slot-status">{statusLabel}</span>
-                  <span className="court-slot-price">{priceLabel}</span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        {selectionPanel}
       </div>
-      {selectionPanel}
     </div>
   );
 }

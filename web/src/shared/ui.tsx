@@ -1,7 +1,8 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId } from 'react';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
-import { BOOKING_WINDOW_DAYS, clampIsoDate, formatMoney, toIsoDate, addDays } from '../lib/format';
+import { BOOKING_WINDOW_DAYS, clampIsoDate, formatMoney, addDays } from '../lib/format';
+import { useLiveToday } from './useLiveToday';
 
 // ===== Button =====
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost';
@@ -65,37 +66,6 @@ export function Field({ label, error, hint, id, ...rest }: FieldProps) {
 }
 
 // ===== DatePicker =====
-/** Ngày hôm nay theo giờ máy, tự cập nhật theo thời gian thực khi qua nửa đêm (kể cả khi tab được mở lại/focus). */
-export function useLiveToday(): string {
-  const [today, setToday] = useState(() => toIsoDate(new Date()));
-  useEffect(() => {
-    const sync = () => setToday(toIsoDate(new Date()));
-    const msToMidnight = () => {
-      const now = new Date();
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime() + 1000;
-    };
-    let timeout: ReturnType<typeof setTimeout>;
-    const schedule = () => {
-      timeout = setTimeout(() => {
-        sync();
-        schedule();
-      }, msToMidnight());
-    };
-    schedule();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') sync();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', sync);
-    return () => {
-      clearTimeout(timeout);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('focus', sync);
-    };
-  }, []);
-  return today;
-}
-
 interface DatePickerProps {
   value: string;
   onChange: (iso: string) => void;

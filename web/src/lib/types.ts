@@ -190,6 +190,8 @@ export interface MembershipOrderDto {
   amount: number;
   status: PaymentStatus;
   qrContent: string | null;
+  vietQrUrl?: string | null;
+  paymentMode?: string;
   createdAtUtc: string;
   expiresAtUtc: string;
   paidAtUtc: string | null;

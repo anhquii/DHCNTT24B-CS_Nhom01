@@ -17,6 +17,8 @@ interface BackendProQrDto {
   durationDays: number;
   qrPayload: string;
   createdAt: string;
+  vietQrUrl?: string | null;
+  paymentMode?: string;
 }
 
 interface BackendProReceiptDto {
@@ -78,6 +80,8 @@ export const membershipApi = {
       amount: qr.amount,
       status: 'PENDING',
       qrContent: qr.qrPayload,
+      vietQrUrl: qr.vietQrUrl ?? null,
+      paymentMode: qr.paymentMode ?? 'Simulated',
       createdAtUtc: qr.createdAt,
       expiresAtUtc: new Date(createdMs + 15 * 60_000).toISOString(),
       paidAtUtc: null,

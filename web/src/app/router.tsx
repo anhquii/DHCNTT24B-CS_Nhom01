@@ -1,8 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
-import { RequireAuth, RequireLoggedIn, RequireOwner } from '../auth/RequireAuth';
-import { AuthPage } from '../features/uc-01-02-dang-nhap/AuthPage';
-import { OwnerDispatchPage } from '../features/uc-03-lich-san/OwnerDispatchPage';
-import { SchedulePage } from '../features/uc-03-lich-san/SchedulePage';
+import { RequireAuth, RequireOwner } from '../auth/RequireAuth';
 import { ProMembershipPage } from '../features/uc-06-goi-pro/ProMembershipPage';
 import { BookingDetailPage } from '../features/uc-07-08-lich-dat/BookingDetailPage';
 import { MyBookingsPage } from '../features/uc-07-08-lich-dat/MyBookingsPage';
@@ -11,26 +8,21 @@ import { OwnerRevenuePage } from '../features/uc-15-thong-ke-doanh-thu/OwnerReve
 import { AccountPage } from './AccountPage';
 import { AppLayout } from './AppLayout';
 import { HomePage } from './HomePage';
-import { SupportPage } from './SupportPage';
+import { LegacyAuthRedirect } from './LegacyAuthRedirect';
+import { TermsPage } from './TermsPage';
 import { routes } from './routes';
 
-/**
- * Bảng route khung chung. Mỗi nhánh feature/uc-* thay PlaceholderPage bằng màn UC tương ứng.
- */
 export const router = createBrowserRouter([
-  { path: routes.login, element: <AuthPage mode="login" /> },
-  { path: routes.register, element: <AuthPage mode="register" /> },
+  { path: '/login', element: <LegacyAuthRedirect mode="login" /> },
+  { path: '/register', element: <LegacyAuthRedirect mode="register" /> },
   {
-    element: (
-      <RequireLoggedIn>
-        <AppLayout />
-      </RequireLoggedIn>
-    ),
+    element: <AppLayout />,
     children: [
       { path: routes.home, element: <HomePage /> },
-      { path: routes.courts, element: <SchedulePage /> },
-      { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
-      { path: routes.support, element: <SupportPage /> },
+      { path: routes.courts, element: <Navigate to={routes.home} replace /> },
+      { path: routes.courtSchedule, element: <Navigate to={routes.home} replace /> },
+      { path: routes.terms, element: <TermsPage /> },
+      { path: routes.support, element: <Navigate to={routes.terms} replace /> },
       { path: routes.account, element: <AccountPage /> },
       { path: routes.proPlan, element: <ProMembershipPage /> },
       {
@@ -49,14 +41,7 @@ export const router = createBrowserRouter([
           </RequireAuth>
         ),
       },
-      {
-        path: routes.ownerDispatch,
-        element: (
-          <RequireOwner>
-            <OwnerDispatchPage />
-          </RequireOwner>
-        ),
-      },
+      { path: routes.ownerDispatch, element: <Navigate to={routes.ownerCourts} replace /> },
       {
         path: routes.ownerCourts,
         element: (
@@ -73,7 +58,7 @@ export const router = createBrowserRouter([
           </RequireOwner>
         ),
       },
-      { path: routes.ownerSchedule, element: <Navigate to={routes.ownerDispatch} replace /> },
+      { path: routes.ownerSchedule, element: <Navigate to={routes.ownerCourts} replace /> },
       { path: routes.ownerSettings, element: <Navigate to={routes.ownerCourts} replace /> },
       { path: routes.ownerReports, element: <Navigate to={routes.ownerRevenue} replace /> },
       { path: '*', element: <Navigate to={routes.home} replace /> },

@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check } from '@phosphor-icons/react';
+import { Check, Crown, Lightning } from '@phosphor-icons/react';
 import { ApiError } from '../../lib/client';
 import { membershipApi } from './membershipApi';
 import type { MembershipOrderDto, MembershipPlanDto, MembershipStatusDto } from '../../lib/types';
-import { useAuth } from '../../auth/AuthContext';
+import { useAuth } from '../../auth/useAuth';
 import { SRS_ERRORS } from '../../lib/errors';
-import { Alert, EmptyState, Loading, Modal, useToast } from '../../shared/Feedback';
+import { Alert, EmptyState, Loading, Modal } from '../../shared/Feedback';
+import { useToast } from '../../shared/toastContext';
 import { QrCode } from '../../shared/QrCode';
 import { Button, MoneyText, StatusBadge, Table, type Column } from '../../shared/ui';
-import { formatDateTime } from '../../lib/format';
+import { formatDateTime, formatMoney } from '../../lib/format';
 
 export function ProMembershipPage() {
-  const { user, refresh: refreshAuth } = useAuth();
+  const { user, refresh: refreshAuth, openAuthModal } = useAuth();
   const toast = useToast();
 
   const [plans, setPlans] = useState<MembershipPlanDto[]>([]);
@@ -33,6 +33,9 @@ export function ProMembershipPage() {
         const [st, ord] = await Promise.all([membershipApi.myStatus(), membershipApi.myOrders()]);
         setStatus(st);
         setOrders(ord);
+      } else {
+        setStatus(null);
+        setOrders([]);
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Không tải được thông tin Thẻ hội viên.');
@@ -41,7 +44,34 @@ export function ProMembershipPage() {
     }
   }, [user]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const p = await membershipApi.plans();
+        if (!active) return;
+        setPlans(p);
+        if (user?.role === 'CUSTOMER') {
+          const [st, ord] = await Promise.all([membershipApi.myStatus(), membershipApi.myOrders()]);
+          if (!active) return;
+          setStatus(st);
+          setOrders(ord);
+        } else {
+          setStatus(null);
+          setOrders([]);
+        }
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : 'Không tải được thông tin Thẻ hội viên.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   const handleBuy = async (planCode: string) => {
     setBusy(true);
@@ -75,77 +105,159 @@ export function ProMembershipPage() {
     { key: 'plan', header: 'Gói thẻ', render: (o) => o.planName },
     { key: 'amount', header: 'Số tiền', align: 'right', render: (o) => <MoneyText value={o.amount} /> },
     { key: 'status', header: 'Trạng thái', render: (o) => <StatusBadge status={o.status} /> },
-    { key: 'period', header: 'Hiệu lực', render: (o) => o.proEndUtc ? `Đến ${formatDateTime(o.proEndUtc)}` : '–' },
+    { key: 'period', header: 'Hiệu lực', render: (o) => (o.proEndUtc ? `Đến ${formatDateTime(o.proEndUtc)}` : '–') },
   ];
 
   if (loading) return <Loading text="Đang tải thông tin Thẻ hội viên..." />;
 
+  const primaryPlan = plans[0];
+  const proPrice = primaryPlan?.price ?? 199_000;
+  const proDays = primaryPlan?.durationDays ?? 30;
+  const proCode = primaryPlan?.code ?? 'PRO_30D';
+
   return (
-    <div className="stack">
-      <div className="page-banner">
-        <div>
-          <span className="badge badge-info" style={{ marginBottom: 8 }}>Đặc quyền SportHub</span>
-          <h1>Thẻ hội viên Pro</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Hưởng đơn giá ưu đãi Gói Pro (50.000đ/giờ thường, 80.000đ/giờ cao điểm) và tự do đặt lịch xen kẽ không giới hạn.
-          </p>
+    <div className="ed-pro-page">
+      {/* Phần đầu trang & so sánh 2 gói theo ảnh mẫu */}
+      <header className="ed-pro-header">
+        <div className="ed-pro-eyebrow">
+          <Crown size={15} weight="fill" aria-hidden="true" />
+          <span>HỘI VIÊN SPORTHUB PRO</span>
         </div>
-        <Link to="/courts" className="btn btn-secondary">Xem bảng giá Pro trên lịch sân</Link>
-      </div>
+
+        <div className="ed-pro-title-row">
+          <div>
+            <h1 className="ed-pro-title">Mua &amp; gia hạn Gói Pro {proDays} ngày</h1>
+            <p className="ed-pro-subtitle">
+              Quyền lợi Pro áp dụng tự động cho mọi ngày chơi nằm trong hạn gói. Gia hạn khi còn hạn sẽ được cộng dồn thêm {proDays} ngày.
+            </p>
+          </div>
+
+          {status && (
+            <div className={`ed-pro-status-pill ${status.isPro ? 'is-pro' : ''}`}>
+              <StatusBadge status={status.tier} />
+              {status.isPro && status.proExpiresAtUtc ? (
+                <span>
+                  Còn <strong>{status.remainingDays} ngày</strong> · đến {formatDateTime(status.proExpiresAtUtc)}
+                </span>
+              ) : (
+                <span>Bạn đang dùng Gói Thường</span>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      {/* Trạng thái thành viên hiện tại */}
-      {status && (
-        <div className="card pro-status-card">
-          <div>
-            <span className="muted small">Hạng thẻ hiện tại của bạn</span>
-            <div className="row-gap" style={{ marginTop: 4 }}>
-              <StatusBadge status={status.tier} />
-              {status.isPro && status.proExpiresAtUtc ? (
-                <span>Còn <strong>{status.remainingDays} ngày</strong> (đến {formatDateTime(status.proExpiresAtUtc)})</span>
-              ) : (
-                <span className="muted">Bạn đang dùng hạng Thường</span>
-              )}
-            </div>
+      {/* 2 thẻ so sánh Gói Thường & Gói Pro */}
+      <div className="ed-pro-compare">
+        {/* Cột trái: Gói Thường */}
+        <article className="ed-pro-card" data-reveal="up" data-reveal-delay="60">
+          <span className="ed-pro-pill-tag">GÓI THƯỜNG</span>
+          <div className="ed-pro-price-row">
+            <strong className="ed-pro-price">Miễn phí</strong>
           </div>
-          {status.isPro && <span className="muted small">Gia hạn thêm sẽ được cộng dồn trực tiếp từ ngày hết hạn hiện tại.</span>}
-        </div>
-      )}
+          <p className="ed-pro-card-desc">
+            Mặc định cho mọi tài khoản mới, phù hợp với người chơi theo buổi lẻ.
+          </p>
 
-      {/* Danh sách gói Pro */}
-      <div className="plan-grid">
-        {plans.map((plan) => (
-          <article key={plan.id} className="card plan-card">
-            <div className="plan-head">
-              <h2>{plan.name}</h2>
-              <div className="plan-price">
-                <MoneyText value={plan.price} />
-                <span className="muted small"> / {plan.durationDays} ngày</span>
-              </div>
-            </div>
-            <ul className="benefit-list">
-              {plan.benefits.map((b, i) => (
-                <li key={i}>
-                  <Check size={16} aria-hidden="true" /> <span>{b}</span>
-                </li>
-              ))}
-            </ul>
+          <ul className="ed-pro-checklist">
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>
+                Giờ thường (08:00–17:00): <strong>80.000đ/giờ</strong>
+              </span>
+            </li>
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>
+                Giờ cao điểm (17:00–21:00): <strong>120.000đ/giờ</strong>
+              </span>
+            </li>
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>Đặt 1 giờ hoặc gộp tối đa 6 sân, cọc 20% hoặc trả 100% qua QR</span>
+            </li>
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>Không đặt xen kẽ bỏ trống đúng 1 giờ trên cùng sân trong ngày</span>
+            </li>
+          </ul>
+        </article>
+
+        {/* Cột phải: Gói Pro */}
+        <article className="ed-pro-card is-featured" data-reveal="up" data-reveal-delay="180">
+          <span className="ed-pro-pill-tag is-featured">
+            <Crown size={14} weight="fill" aria-hidden="true" />
+            <span>GÓI PRO · TIẾT KIỆM TỐI ĐA</span>
+          </span>
+
+          <div className="ed-pro-price-row">
+            <strong className="ed-pro-price is-green">{formatMoney(proPrice)}</strong>
+            <span className="ed-pro-price-unit">/ {proDays} ngày</span>
+          </div>
+
+          <p className="ed-pro-card-desc">
+            Hoàn vốn ngay từ buổi đánh thứ 3 trong tháng. Gia hạn khi còn hạn tự động cộng dồn {proDays} ngày.
+          </p>
+
+          <ul className="ed-pro-checklist">
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>
+                Giờ thường chỉ còn <strong>50.000đ/giờ</strong> (tiết kiệm 30.000đ/giờ)
+              </span>
+            </li>
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>
+                Giờ cao điểm chỉ còn <strong>80.000đ/giờ</strong> (tiết kiệm 40.000đ/giờ)
+              </span>
+            </li>
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>Không bị giới hạn đặt xen kẽ 1 giờ – linh hoạt mọi khung giờ</span>
+            </li>
+            <li>
+              <Check size={16} weight="bold" aria-hidden="true" />
+              <span>Áp dụng ngay lập tức cho mọi đơn có ngày chơi nằm trong hạn Pro</span>
+            </li>
+          </ul>
+
+          <div className="ed-pro-cta-wrap">
             {user ? (
               user.role === 'CUSTOMER' ? (
-                <Button loading={busy} block onClick={() => handleBuy(plan.code)}>
-                  {status?.isPro ? 'Gia hạn Thẻ hội viên Pro' : 'Mở Thẻ hội viên Pro ngay'}
-                </Button>
+                <button
+                  type="button"
+                  className="ed-pro-cta-btn"
+                  disabled={busy}
+                  aria-busy={busy || undefined}
+                  onClick={() => handleBuy(proCode)}
+                >
+                  <Lightning size={17} weight="fill" aria-hidden="true" />
+                  <span>
+                    {busy
+                      ? 'Đang tạo mã QR...'
+                      : status?.isPro
+                        ? `Gia hạn Gói Pro ngay (${formatMoney(proPrice)})`
+                        : `Mua Gói Pro ngay (${formatMoney(proPrice)})`}
+                  </span>
+                </button>
               ) : (
                 <Alert tone="info">Chỉ tài khoản Khách hàng mới có thể đăng ký Thẻ hội viên Pro.</Alert>
               )
             ) : (
-              <Link to="/login?redirect=%2Fpro" className="btn btn-primary btn-block">
-                Đăng nhập để mở Thẻ hội viên Pro
-              </Link>
+              <button
+                type="button"
+                className="ed-pro-cta-btn"
+                onClick={() => openAuthModal('login', { redirectTo: '/pro' })}
+              >
+                <Lightning size={17} weight="fill" aria-hidden="true" />
+                <span>Đăng nhập để mua Gói Pro ({formatMoney(proPrice)})</span>
+              </button>
             )}
-          </article>
-        ))}
+          </div>
+        </article>
       </div>
 
       {/* Lịch sử mua gói */}
@@ -153,7 +265,10 @@ export function ProMembershipPage() {
         <div className="card">
           <h2>Lịch sử giao dịch Thẻ hội viên</h2>
           {orders.length === 0 ? (
-            <EmptyState title="Chưa có giao dịch nào" description="Các giao dịch mở hoặc gia hạn Thẻ hội viên Pro sẽ hiển thị tại đây." />
+            <EmptyState
+              title="Chưa có giao dịch nào"
+              description="Các giao dịch mở hoặc gia hạn Thẻ hội viên Pro sẽ hiển thị tại đây."
+            />
           ) : (
             <Table columns={orderColumns} rows={orders} rowKey={(o) => o.id} />
           )}
@@ -182,7 +297,9 @@ export function ProMembershipPage() {
               >
                 Đóng
               </Button>
-              <Button loading={busy} onClick={handleConfirm}>Xác nhận đã thanh toán (Mô phỏng)</Button>
+              <Button loading={busy} onClick={handleConfirm}>
+                Xác nhận đã thanh toán (Mô phỏng)
+              </Button>
             </>
           ) : (
             <Button onClick={() => setActiveOrder(null)}>Hoàn tất</Button>
@@ -191,15 +308,34 @@ export function ProMembershipPage() {
       >
         {activeOrder && (
           <div className="stack">
-            <div className="kv-row"><span>Mã yêu cầu</span><strong>{activeOrder.code}</strong></div>
-            <div className="kv-row"><span>Số tiền</span><MoneyText value={activeOrder.amount} /></div>
-            <div className="kv-row"><span>Trạng thái</span><StatusBadge status={activeOrder.status} /></div>
+            <div className="kv-row">
+              <span>Mã yêu cầu</span>
+              <strong>{activeOrder.code}</strong>
+            </div>
+            <div className="kv-row">
+              <span>Số tiền</span>
+              <MoneyText value={activeOrder.amount} />
+            </div>
+            <div className="kv-row">
+              <span>Trạng thái</span>
+              <StatusBadge status={activeOrder.status} />
+            </div>
 
             {activeOrder.status === 'PENDING' && activeOrder.qrContent && (
               <div className="qr-box">
-                <QrCode value={activeOrder.qrContent} size={180} label={`Mã QR thanh toán gói ${activeOrder.planName}`} />
-                <p className="muted small">Quét mã QR bằng ứng dụng ngân hàng. Hết hạn lúc {formatDateTime(activeOrder.expiresAtUtc)}.</p>
-                <Alert tone="info">Trong bản demo, bấm nút <strong>Xác nhận đã thanh toán (Mô phỏng)</strong> để kích hoạt thẻ ngay.</Alert>
+                <QrCode
+                  value={activeOrder.qrContent}
+                  vietQrUrl={activeOrder.vietQrUrl}
+                  defaultMode={activeOrder.paymentMode?.toLowerCase() === 'vietqr' ? 'vietqr' : 'simulated'}
+                  size={180}
+                  label={`Mã QR thanh toán gói ${activeOrder.planName}`}
+                />
+                <p className="muted small">
+                  Quét mã QR bằng ứng dụng ngân hàng. Hết hạn lúc {formatDateTime(activeOrder.expiresAtUtc)}.
+                </p>
+                <Alert tone="info">
+                  Trong bản demo, bấm nút <strong>Xác nhận đã thanh toán (Mô phỏng)</strong> để kích hoạt thẻ ngay.
+                </Alert>
               </div>
             )}
 

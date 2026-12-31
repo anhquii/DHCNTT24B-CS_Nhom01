@@ -1,8 +1,7 @@
 /** Địa chỉ từng màn trong ứng dụng SportHub. */
 export const routes = {
   home: '/',
-  login: '/login',
-  register: '/register',
+  terms: '/terms',
   support: '/support',
   account: '/account',
   // CUSTOMER

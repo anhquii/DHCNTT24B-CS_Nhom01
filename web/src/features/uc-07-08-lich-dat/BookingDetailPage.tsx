@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../../lib/client';
 import { bookingApi } from './bookingApi';
 import type { BookingItemDto, BookingOrderDetailDto, RefundPreviewDto } from '../../lib/types';
-import { Alert, Loading, Modal, useToast } from '../../shared/Feedback';
+import { Alert, Loading, Modal } from '../../shared/Feedback';
+import { useToast } from '../../shared/toastContext';
 import { CheckInPassCard } from './OrderCard';
 import { Button, Field, MoneyText, StatusBadge, Table, type Column } from '../../shared/ui';
 import { formatDate, formatDateTime, formatMoney, hourRange } from '../../lib/format';
@@ -27,20 +28,26 @@ export function BookingDetailPage() {
   const [reason, setReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!id) return;
-    setLoading(true);
-    setError(null);
-    try {
-      setOrder(await bookingApi.detail(id));
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không tải được chi tiết đơn.');
-    } finally {
-      setLoading(false);
-    }
+    let active = true;
+    (async () => {
+      try {
+        const detail = await bookingApi.detail(id);
+        if (!active) return;
+        setOrder(detail);
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : 'Không tải được chi tiết đơn.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, [id]);
-
-  useEffect(() => { load(); }, [load]);
 
   const openCancel = async (next: CancelTarget) => {
     if (!order) return;

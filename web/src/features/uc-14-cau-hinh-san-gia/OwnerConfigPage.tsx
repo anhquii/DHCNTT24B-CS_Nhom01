@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../lib/client';
 import { ownerConfigApi as ownerApi } from './ownerConfigApi';
 import { sharedScheduleApi as scheduleApi } from '../../lib/mappers';
 import type { CourtDto, PriceRuleDto, SystemPricingConfigDto } from '../../lib/types';
 import { SRS_ERRORS, isValidPriceMultiple } from '../../lib/errors';
-import { Alert, Loading, Modal, useToast } from '../../shared/Feedback';
+import { Alert, Loading, Modal } from '../../shared/Feedback';
+import { useToast } from '../../shared/toastContext';
 import { Button, Field, MoneyText, Table, type Column } from '../../shared/ui';
 
 export function OwnerConfigPage() {
@@ -24,29 +25,32 @@ export function OwnerConfigPage() {
   const [courtDesc, setCourtDesc] = useState('');
   const [savingCourt, setSavingCourt] = useState(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [cList, rList, cfg] = await Promise.all([
-        ownerApi.courts(),
-        scheduleApi.priceRules(),
-        ownerApi.pricingConfig(),
-      ]);
-      setCourts(cList);
-      setRules(rList.map((r) => ({ ...r })));
-      setPricingConfig(cfg);
-      setPriceErrors({});
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Không tải được dữ liệu cấu hình sân.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+    (async () => {
+      try {
+        const [cList, rList, cfg] = await Promise.all([
+          ownerApi.courts(),
+          scheduleApi.priceRules(),
+          ownerApi.pricingConfig(),
+        ]);
+        if (!active) return;
+        setCourts(cList);
+        setRules(rList.map((r) => ({ ...r })));
+        setPricingConfig(cfg);
+        setPriceErrors({});
+        setError(null);
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : 'Không tải được dữ liệu cấu hình sân.');
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const openEditCourt = (court: CourtDto) => {
     setEditingCourt(court);

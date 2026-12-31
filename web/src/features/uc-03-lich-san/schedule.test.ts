@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasAlternateHourGap, slotKey, type SelectedSlot } from './SlotGrid';
+import { hasAlternateHourGap, slotKey, type SelectedSlot } from './slotUtils';
 
 const mk = (hour: number): SelectedSlot => ({ courtId: 1, courtName: 'Sân 1', date: '2026-12-28', hour, price: 80000 });
 

@@ -1,231 +1,324 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { sharedScheduleApi as scheduleApi } from '../lib/mappers';
-import type { CourtScheduleDto, PriceRuleDto } from '../lib/types';
-import { useAuth } from '../auth/AuthContext';
-import { Modal } from '../shared/Feedback';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-  IconArrowRight,
-  IconChevronRight,
-  IconMapPin,
-  IconMegaphone,
-  IconRacket,
-  IconSearch,
-  IconTrophy,
-} from '../shared/Icons';
-import { Button, useLiveToday } from '../shared/ui';
-import { addDays, formatMoney } from '../lib/format';
+  ArrowLeft,
+  ArrowRight,
+  CalendarBlank,
+  CaretLeft,
+  CaretRight,
+  X,
+} from '@phosphor-icons/react';
+import { sharedScheduleApi as scheduleApi } from '../lib/mappers';
+import type { CourtScheduleDto, PriceRuleDto, ScheduleDto, SlotDto } from '../lib/types';
+import { useAuth } from '../auth/useAuth';
+import { useToast } from '../shared/toastContext';
+import { useLiveToday } from '../shared/useLiveToday';
+import { hasAlternateHourGap, slotKey, type SelectedSlot } from '../features/uc-03-lich-san/slotUtils';
+import { SRS_ERRORS } from '../lib/errors';
+import { getCourtSubtitle } from '../lib/courtMeta';
+import {
+  BOOKING_WINDOW_DAYS,
+  addDays,
+  clampIsoDate,
+  formatDate,
+  formatMoney,
+  pad2,
+} from '../lib/format';
 
-type CategoryKey = 'all' | 'technique' | 'event' | 'gear' | 'tournament';
-
-interface Article {
-  id: string;
-  category: Exclude<CategoryKey, 'all'>;
-  categoryLabel: string;
-  tagTone: 'green' | 'blue' | 'amber' | 'rose';
-  title: string;
-  excerpt: string;
-  content: string[];
-  image: string;
-  fallbackSvg: string;
-  readTime: string;
+interface HeroSlide {
+  titlePrefix: string;
+  titleItalic: string;
+  titleLine2: string;
+  subtitle: string;
 }
 
-const makeFallbackSvg = (bg1: string, bg2: string, emoji: string) =>
-  `data:image/svg+xml;utf8,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${bg1}"/>
-          <stop offset="100%" stop-color="${bg2}"/>
-        </linearGradient>
-      </defs>
-      <rect width="320" height="320" fill="url(#g)"/>
-      <circle cx="245" cy="75" r="90" fill="rgba(255,255,255,0.08)"/>
-      <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="86">${emoji}</text>
-    </svg>`
-  )}`;
+const HERO_BG_IMAGE = '/images/hero-home-static.jpg';
 
-const CATEGORIES: { key: CategoryKey; label: string }[] = [
-  { key: 'all', label: 'Tất cả' },
-  { key: 'technique', label: 'Kỹ thuật cầu lông' },
-  { key: 'event', label: 'Sự kiện sân bãi' },
-  { key: 'gear', label: 'Cẩm nang trang bị' },
-  { key: 'tournament', label: 'Tin tức giải đấu' },
-];
-
-const ARTICLES: Article[] = [
+const HERO_SLIDES: HeroSlide[] = [
   {
-    id: 'holiday-booking-tips',
-    category: 'event',
-    categoryLabel: 'Sự kiện sân bãi',
-    tagTone: 'green',
-    title: 'Lưu ý ấm áp khi đặt sân dịp nghỉ lễ',
-    excerpt:
-      'Khung giờ tối dịp lễ thường cao điểm, khuyến nghị chọn trước sân và khung giờ, nếu cần hủy vui lòng thao tác trước 8 giờ.',
-    content: [
-      'Trong các dịp nghỉ lễ và cuối tuần, khung giờ vàng 17:00 – 21:00 tại 6 sân tiêu chuẩn thường kín chỗ sớm hơn thường lệ từ 3–5 ngày.',
-      'Khuyến nghị người chơi chủ động tra cứu lịch sân trực tuyến và đặt giữ khung giờ phù hợp. Nếu kế hoạch thay đổi, bạn có thể hủy trực tiếp trên mục "Đơn của tôi": hủy trước giờ chơi từ 8 tiếng trở lên được hoàn 100% chi phí.',
-      'Đừng quên đến sân trong cửa sổ nhận sân (±15 phút quanh giờ bắt đầu) và xuất trình mã QR hoặc mã Check-in 6 chữ số tại quầy lễ tân để nhận sân nhanh chóng.',
-    ],
-    image:
-      'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=900&q=82',
-    fallbackSvg: makeFallbackSvg('#e6f8f0', '#9ee6c5', '🏸'),
-    readTime: '2 phút đọc',
+    titlePrefix: 'Cầu Lông',
+    titleItalic: 'Vượt Giới Hạn.',
+    titleLine2: 'Đặt Sân Chuẩn Thi Đấu.',
+    subtitle:
+      '6 sân thảm chuẩn thi đấu, ánh sáng LED chống chói — chọn khung giờ yêu thích và nhận sân trong 30 giây.',
   },
   {
-    id: 'four-corner-footwork',
-    category: 'technique',
-    categoryLabel: 'Kỹ thuật cầu lông',
-    tagTone: 'blue',
-    title: 'Bí quyết bộ pháp di chuyển 4 góc sân mượt mà',
-    excerpt:
-      'Nắm vững bước đệm tách nhịp (Split-step) giúp bạn phản xạ nhanh hơn 0.3 giây trước những pha bỏ nhỏ và phông cầu sâu.',
-    content: [
-      'Bộ pháp (Footwork) chiếm tới 60% hiệu quả thi đấu cầu lông phong trào lẫn chuyên nghiệp. Bí quyết quan trọng nhất chính là nhịp hạ trọng tâm Split-step ngay thời điểm đối phương chạm cầu.',
-      'Khi thực hiện bước đệm tách nhịp đúng thời điểm, cơ đùi và cổ chân của bạn ở trạng thái đàn hồi sẵn sàng bứt tốc về cả 4 góc sân mà không bị khựng đà.',
-      'Hãy dành 10 phút khởi động đầu buổi tập với bài chạy 4 góc không cầu để hình thành phản xạ tự nhiên và hạn chế chấn thương cổ chân.',
-    ],
-    image: '/images/hero-player.png',
-    fallbackSvg: makeFallbackSvg('#0f1f33', '#1d4ed8', '⚡'),
-    readTime: '3 phút đọc',
-  },
-  {
-    id: 'string-tension-guide',
-    category: 'gear',
-    categoryLabel: 'Cẩm nang trang bị',
-    tagTone: 'amber',
-    title: 'Chọn mức căng cước phù hợp cho từng lối đánh',
-    excerpt:
-      'Không phải càng căng cao càng mạnh! Tìm hiểu sự khác biệt giữa mức 10.5kg và 11.5kg để bảo vệ cổ tay và tối ưu lực cầu.',
-    content: [
-      'Nhiều người mới chơi thường lầm tưởng đan lưới càng căng thì đập cầu càng uy lực. Thực tế, mức căng cao thu nhỏ vùng điểm ngọt (sweet spot) và đòi hỏi lực phát cổ tay rất nhanh.',
-      'Mức 9.5kg – 10.5kg mang lại độ trợ lực tuyệt vời cho người mới và người chơi phong trào thiên về điều cầu, phông cầu cuối sân nhẹ nhàng.',
-      'Mức 11kg – 12kg phù hợp với người chơi đã có kỹ thuật phát lực chuẩn, thích cảm giác mặt vợt đanh, kiểm soát cầu trên lưới chính xác.',
-    ],
-    image:
-      'https://images.unsplash.com/photo-1613918431703-aa50889e3be9?auto=format&fit=crop&w=900&q=82',
-    fallbackSvg: makeFallbackSvg('#2d2418', '#d97706', '🎯'),
-    readTime: '3 phút đọc',
-  },
-  {
-    id: 'winter-cup-tournament',
-    category: 'tournament',
-    categoryLabel: 'Tin tức giải đấu',
-    tagTone: 'rose',
-    title: 'Giải Cầu Lông Tứ Hùng Cúp Tinh Hoa Mùa Đông',
-    excerpt:
-      'Tổng giải thưởng hơn 50 triệu đồng cùng nhiều phần quà hiện vật hấp dẫn dành cho nội dung đôi nam và đôi nam nữ phong trào.',
-    content: [
-      'Giải Cầu Lông Tứ Hùng Cúp Tinh Hoa chính thức mở cổng đăng ký dành cho các câu lạc bộ và người chơi phong trào trên toàn hệ thống sân SportHub.',
-      'Các vận động viên thi đấu trên cụm 6 sân thảm BWF tiêu chuẩn với hệ thống đèn LED chống chói mới nâng cấp và tổ trọng tài chuyên môn.',
-      'Hội viên hạng PRO được ưu tiên giữ suất đăng ký sớm và tặng kèm bộ quấn cán + ống cầu tập luyện trước ngày khởi tranh.',
-    ],
-    image:
-      'https://images.unsplash.com/photo-1521537634581-0dced2fee2ef?auto=format&fit=crop&w=900&q=82',
-    fallbackSvg: makeFallbackSvg('#4c111b', '#f97316', '🏆'),
-    readTime: '2 phút đọc',
-  },
-  {
-    id: 'warmup-routine',
-    category: 'technique',
-    categoryLabel: 'Kỹ thuật cầu lông',
-    tagTone: 'blue',
-    title: '5 bài xoay khớp vai & cổ tay bắt buộc trước giờ vào sân',
-    excerpt:
-      'Chỉ 7 phút làm nóng đúng cách giúp tăng biên độ vung vợt khi smash và phòng ngừa đau khớp vai hiệu quả.',
-    content: [
-      'Khớp vai và cổ tay chịu tải lớn nhất trong các pha đập cầu và tạt cầu tốc độ cao. Trước khi cầm vợt, hãy xoay kỹ khớp vai, khuỷu tay, cổ tay và cổ chân.',
-      'Sau đó thực hiện 3–5 phút đánh cầu nhẹ nửa sân để cơ thể làm quen cảm giác không gian và ánh sáng sân.',
-    ],
-    image:
-      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=900&q=82',
-    fallbackSvg: makeFallbackSvg('#102a43', '#2563eb', '🔥'),
-    readTime: '2 phút đọc',
-  },
-  {
-    id: 'pro-member-perks',
-    category: 'event',
-    categoryLabel: 'Sự kiện sân bãi',
-    tagTone: 'green',
-    title: 'Đặc quyền Gói Pro: Chỉ 50.000đ/giờ thường & 80.000đ/giờ cao điểm',
-    excerpt:
-      'Tự do chọn khung giờ linh hoạt không bị giới hạn quy tắc cách 1 giờ trống, tiết kiệm chi phí ngay từ buổi chơi thứ 3.',
-    content: [
-      'Khi nâng cấp Gói Pro (199.000đ / 30 ngày), hệ thống tự động áp dụng mức giá ưu đãi 50.000đ/giờ thường và 80.000đ/giờ cao điểm (17:00 – 21:00).',
-      'Đặc biệt, hội viên Pro được mở khóa quyền đặt khung giờ linh hoạt trên cùng một sân mà không bị ràng buộc quy tắc xen kẽ 1 giờ của Gói Thường.',
-    ],
-    image:
-      'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=900&q=82',
-    fallbackSvg: makeFallbackSvg('#064e3b', '#10b981', '💳'),
-    readTime: '2 phút đọc',
+    titlePrefix: 'Đặt Sân',
+    titleItalic: 'Trong 30 Giây.',
+    titleLine2: 'Vung Vợt Hết Mình.',
+    subtitle:
+      'Tra cứu lưới 14 khung giờ trực tiếp, cọc nhanh 20% qua mã QR và hưởng giá ưu đãi hội viên Pro.',
   },
 ];
 
-type CourtBadgeStatus = 'free' | 'busy' | 'booked';
-
-const DEFAULT_COURT_CARDS: {
-  id: number;
-  title: string;
-  queryName: string;
-  image: string;
-  fallbackStatus: CourtBadgeStatus;
-}[] = [
-  { id: 1, title: 'Sân 1 - Yonex 4.5mm', queryName: 'Sân 1', image: '/images/court-cluster.jpg', fallbackStatus: 'free' },
-  { id: 2, title: 'Sân 2', queryName: 'Sân 2', image: '/images/hero-court-banner.jpg', fallbackStatus: 'busy' },
-  { id: 3, title: 'Sân 3', queryName: 'Sân 3', image: '/images/court-cluster.jpg', fallbackStatus: 'free' },
-  { id: 4, title: 'Sân 4', queryName: 'Sân 4', image: '/images/hero-court-banner.jpg', fallbackStatus: 'free' },
-  { id: 5, title: 'Sân 5', queryName: 'Sân 5', image: '/images/court-cluster.jpg', fallbackStatus: 'free' },
-  { id: 6, title: 'Sân 6', queryName: 'Sân 6', image: '/images/hero-court-banner.jpg', fallbackStatus: 'booked' },
-];
-
-const COURT_BADGE_META: Record<CourtBadgeStatus, { label: string; className: string }> = {
-  free: { label: 'Đang trống', className: 'is-free' },
-  busy: { label: 'Đang có khách', className: 'is-busy' },
-  booked: { label: 'Đã đặt trước', className: 'is-booked' },
+const COURT_VISUALS: Record<number, { image: string; tagline: string; badge: string; italicTag: string }> = {
+  1: {
+    image: '/images/court-cluster.jpg',
+    tagline: 'Vị trí đầu dãy A thoáng đãng, thảm Yonex 4.5mm bám sân và ánh sáng tiêu chuẩn.',
+    badge: 'Dãy A · Đầu dãy',
+    italicTag: 'Đầu Dãy A',
+  },
+  2: {
+    image: '/images/hero-court-banner.jpg',
+    tagline: 'Khu vực trung tâm dãy A, khoảng lùi cuối sân rộng rãi phù hợp đánh đôi tốc độ cao.',
+    badge: 'Dãy A · Trung tâm',
+    italicTag: 'Trung Tâm A',
+  },
+  3: {
+    image: '/images/trangchu.png',
+    tagline: 'Góc cuối dãy A yên tĩnh, ít gió lùa, lý tưởng cho các buổi tập kỹ thuật chuyên sâu.',
+    badge: 'Dãy A · Cuối dãy',
+    italicTag: 'Chuẩn Thi Đấu',
+  },
+  4: {
+    image: '/images/hero-court-banner.jpg',
+    tagline: 'Sân đầu dãy B gần sảnh chờ và khu vực ghế nghỉ, thuận tiện cho nhóm bạn đông người.',
+    badge: 'Dãy B · Đầu dãy',
+    italicTag: 'Đầu Dãy B',
+  },
+  5: {
+    image: '/images/court-cluster.jpg',
+    tagline: 'Sân trung tâm dãy B với sàn giảm chấn êm ái, góc nhìn thoáng và đèn LED đồng đều.',
+    badge: 'Dãy B · Trung tâm',
+    italicTag: 'Trung Tâm B',
+  },
+  6: {
+    image: '/images/trangchu.png',
+    tagline: 'Sân cuối dãy B riêng tư, độ nảy chuẩn xác cho các trận giao hữu và giải phong trào.',
+    badge: 'Dãy B · Cuối dãy',
+    italicTag: 'Cuối Dãy B',
+  },
 };
 
-export function HomePage() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const today = useLiveToday();
+interface DottedMetric {
+  label: string;
+  valueLabel: string;
+  filledDots: number;
+  totalDots: number;
+}
 
-  const [category, setCategory] = useState<CategoryKey>('all');
-  const [expandedFeed, setExpandedFeed] = useState(false);
-  const [noticeOpen, setNoticeOpen] = useState(false);
-  const [selectedArticle, setSelectedArticle] = useState<Article | null>(null);
-  const [courtChoice, setCourtChoice] = useState('all');
-  const [dateChoice, setDateChoice] = useState<'today_default' | 'today' | 'tomorrow'>('today_default');
-  const [periodChoice, setPeriodChoice] = useState('all');
-  const [todayCourts, setTodayCourts] = useState<CourtScheduleDto[]>([]);
-  const [priceRules, setPriceRules] = useState<PriceRuleDto[]>([]);
+const BENTO_METRICS: DottedMetric[] = [
+  { label: 'Thảm BWF', valueLabel: '100%', filledDots: 16, totalDots: 16 },
+  { label: 'Đèn LED', valueLabel: '95%', filledDots: 15, totalDots: 16 },
+  { label: 'QR < 30s', valueLabel: '98%', filledDots: 16, totalDots: 16 },
+];
+
+interface RollingStat {
+  target: number;
+  suffix: string;
+  label: string;
+}
+
+const ROLLING_STATS: RollingStat[] = [
+  { target: 6, suffix: ' sân', label: 'Sân thi đấu chuẩn BWF' },
+  { target: 84, suffix: '+', label: 'Ca giờ mở mỗi ngày' },
+  { target: 14, suffix: 'h', label: 'Hoạt động 08:00 – 22:00' },
+  { target: 30, suffix: 's', label: 'Check-in bằng mã QR' },
+];
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReduced(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return reduced;
+}
+
+function RollingCounter({
+  target,
+  suffix,
+  active,
+  reducedMotion,
+}: {
+  target: number;
+  suffix: string;
+  active: boolean;
+  reducedMotion: boolean;
+}) {
+  const [val, setVal] = useState(0);
 
   useEffect(() => {
-    document.documentElement.classList.add('home-no-scrollbar');
-    document.body.classList.add('home-no-scrollbar');
-    return () => {
-      document.documentElement.classList.remove('home-no-scrollbar');
-      document.body.classList.remove('home-no-scrollbar');
+    if (!active || reducedMotion) return;
+    let raf = 0;
+    const duration = 1100;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setVal(Math.round(eased * target));
+      if (progress < 1) raf = requestAnimationFrame(tick);
     };
-  }, []);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active, target, reducedMotion]);
 
+  const displayVal = reducedMotion && active ? target : val;
+
+  return (
+    <span>
+      {displayVal}
+      {suffix}
+    </span>
+  );
+}
+
+export function HomePage() {
+  const { user } = useAuth();
+  const toast = useToast();
+  const today = useLiveToday();
+  const maxDate = addDays(today, BOOKING_WINDOW_DAYS);
+  const reducedMotion = usePrefersReducedMotion();
+
+  // Hero cross-fade state (nhẹ nhàng, không gắn mũi tên rườm rà giống video mẫu)
+  const [heroIdx, setHeroIdx] = useState(0);
+
+  // Live schedule & price rules
+  const [schedule, setSchedule] = useState<ScheduleDto | null>(null);
+  const [priceRules, setPriceRules] = useState<PriceRuleDto[]>([]);
+
+  // Coverflow carousel state (0..5 cho Sân 1..6, mặc định Sân 3 ở giữa)
+  const [activeCourtIdx, setActiveCourtIdx] = useState(2);
+
+  // Split-panel Booking Detail Sheet state (giống modal ở 00:14–00:18 của video)
+  const [sheetCourtId, setSheetCourtId] = useState<number | null>(null);
+  const isSheetOpen = sheetCourtId !== null;
+  const [sheetDate, setSheetDate] = useState(today);
+  const [sheetSchedule, setSheetSchedule] = useState<ScheduleDto | null>(null);
+  const [loadedSheetDate, setLoadedSheetDate] = useState<string | null>(null);
+  const sheetLoading = isSheetOpen && loadedSheetDate !== sheetDate;
+  const [sheetSelected, setSheetSelected] = useState<SelectedSlot[]>([]);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarViewMonth, setCalendarViewMonth] = useState(() => {
+    const [y, m] = today.split('-').map(Number);
+    return { year: y, month: m - 1 };
+  });
+
+  // Bento interactive Pro toggle + scroll-triggered animations
+  const [proPreviewOn, setProPreviewOn] = useState(true);
+  const [bentoVisible, setBentoVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+  const [statsVisible, setStatsVisible] = useState(() => typeof IntersectionObserver === 'undefined');
+  const bentoRef = useRef<HTMLElement>(null);
+  const statsRef = useRef<HTMLElement>(null);
+  const calendarPopoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const timer = setInterval(() => {
+      setHeroIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [reducedMotion]);
+
+  // Tải lịch hôm nay & bảng giá chuẩn
   useEffect(() => {
     let active = true;
     Promise.all([scheduleApi.schedule(today), scheduleApi.priceRules()])
       .then(([sched, rules]) => {
         if (!active) return;
-        setTodayCourts(sched.courts);
+        setSchedule(sched);
         setPriceRules(rules);
       })
       .catch(() => {
-        // Giữ dữ liệu mặc định theo cấu hình chuẩn SRS nếu không tải được
+        // Giữ dữ liệu mặc định theo cấu hình SRS nếu mất kết nối
       });
     return () => {
       active = false;
     };
   }, [today]);
 
-  // Cơ cấu giá chuẩn theo tài liệu TỔNG (file 01 mục 4): Thường 80.000đ - 120.000đ; Pro 50.000đ - 80.000đ
+  // Tải lịch cho detail sheet khi mở hoặc đổi ngày (giữ nguyên các khung giờ đã chọn khi chuyển sân)
+  useEffect(() => {
+    if (!isSheetOpen) return;
+    let active = true;
+    scheduleApi
+      .schedule(sheetDate)
+      .then((sched) => {
+        if (!active) return;
+        setSheetSchedule(sched);
+      })
+      .catch(() => {
+        if (!active) return;
+        if (schedule && sheetDate === today) setSheetSchedule(schedule);
+      })
+      .finally(() => {
+        if (active) setLoadedSheetDate(sheetDate);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isSheetOpen, sheetDate, schedule, today]);
+
+  // Scroll observers cho Bento dotted bars & Rolling stat counters
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          if (entry.target === bentoRef.current) setBentoVisible(true);
+          if (entry.target === statsRef.current) setStatsVisible(true);
+        });
+      },
+      { threshold: 0.2 },
+    );
+    if (bentoRef.current) obs.observe(bentoRef.current);
+    if (statsRef.current) obs.observe(statsRef.current);
+    return () => obs.disconnect();
+  }, []);
+
+  // Đóng popover lịch khi bấm ra ngoài
+  useEffect(() => {
+    if (!calendarOpen) return;
+    const onMouseDown = (e: MouseEvent) => {
+      if (calendarPopoverRef.current && !calendarPopoverRef.current.contains(e.target as Node)) {
+        setCalendarOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [calendarOpen]);
+
+  // Danh sách ô ngày cho lịch tùy chỉnh (làm sáng hôm nay + 7 ngày kế tiếp)
+  const calendarDays = useMemo(() => {
+    const { year, month } = calendarViewMonth;
+    const firstOfMonth = new Date(year, month, 1);
+    const startOffset = (firstOfMonth.getDay() + 6) % 7; // Thứ 2 = 0 ... Chủ nhật = 6
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+
+    return Array.from({ length: totalCells }, (_, idx) => {
+      const d = new Date(year, month, 1 - startOffset + idx);
+      const iso = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const inCurrentMonth = d.getMonth() === month;
+      const isSelectable = iso >= today && iso <= maxDate;
+      const isSelected = iso === sheetDate;
+      const isToday = iso === today;
+      return {
+        iso,
+        dayNum: d.getDate(),
+        inCurrentMonth,
+        isSelectable,
+        isSelected,
+        isToday,
+      };
+    });
+  }, [calendarViewMonth, today, maxDate, sheetDate]);
+
+  const shiftCalendarMonth = (delta: number) => {
+    setCalendarViewMonth(({ year, month }) => {
+      const d = new Date(year, month + delta, 1);
+      return { year: d.getFullYear(), month: d.getMonth() };
+    });
+  };
+
   const pricingRange = useMemo(() => {
     const regularMin = priceRules.length > 0 ? Math.min(...priceRules.map((r) => r.regularPrice)) : 80_000;
     const regularMax = priceRules.length > 0 ? Math.max(...priceRules.map((r) => r.regularPrice)) : 120_000;
@@ -234,358 +327,732 @@ export function HomePage() {
     return { regularMin, regularMax, proMin, proMax };
   }, [priceRules]);
 
-  const courtShowcase = useMemo(() => {
-    return DEFAULT_COURT_CARDS.map((card) => {
-      const live = todayCourts.find((c) => c.courtId === card.id);
-      let status: CourtBadgeStatus = card.fallbackStatus;
-      if (live) {
-        const hasOngoingBooked = live.slots.some((s) => s.status === 'BOOKED' && s.isOngoing);
-        const hasBooked = live.slots.some((s) => s.status === 'BOOKED');
-        const hasAvailable = live.slots.some((s) => s.status === 'AVAILABLE');
-        if (hasOngoingBooked) status = 'busy';
-        else if (hasBooked && !hasAvailable) status = 'booked';
-        else if (hasBooked) status = 'booked';
-        else status = 'free';
-      }
+  const isProUser = user?.tier === 'PRO' || schedule?.tier === 'PRO';
+  const basePrice = isProUser ? pricingRange.proMin : pricingRange.regularMin;
+
+  // Danh sách 6 sân cho Coverflow Carousel
+  const courtCards = useMemo(() => {
+    return [1, 2, 3, 4, 5, 6].map((id) => {
+      const live = schedule?.courts.find((c) => c.courtId === id);
+      const visual = COURT_VISUALS[id];
+      const totalSlots = live?.slots.length ?? 14;
+      const freeSlots = live ? live.slots.filter((s) => s.status === 'AVAILABLE').length : 9;
       return {
-        ...card,
-        title: card.id === 1 ? `${live?.courtName ?? 'Sân 1'} - Yonex 4.5mm` : live?.courtName ?? card.title,
-        queryName: live?.courtName ?? card.queryName,
-        status,
+        courtId: id,
+        courtName: live?.courtName ?? `Sân ${id}`,
+        subtitle: getCourtSubtitle(id),
+        tagline: visual.tagline,
+        badge: visual.badge,
+        italicTag: visual.italicTag,
+        image: visual.image,
+        freeSlots,
+        totalSlots,
+        startingPrice: basePrice,
       };
     });
-  }, [todayCourts]);
+  }, [schedule, basePrice]);
 
-  const searchAvailability = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const params = new URLSearchParams();
-    if (courtChoice !== 'all') params.set('q', courtChoice);
-    params.set('date', dateChoice === 'tomorrow' ? addDays(today, 1) : today);
-    if (periodChoice !== 'all') params.set('period', periodChoice);
-    navigate(`/courts?${params.toString()}`);
+  const stepCarousel = useCallback((delta: number) => {
+    setActiveCourtIdx((prev) => (prev + delta + 6) % 6);
+  }, []);
+
+  const sheetCourtIds = useMemo(() => courtCards.map((c) => c.courtId), [courtCards]);
+
+  const stepSheetCourt = useCallback(
+    (delta: number) => {
+      if (sheetCourtId === null || sheetCourtIds.length === 0) return;
+      const currentIdx = sheetCourtIds.indexOf(sheetCourtId);
+      const safeIdx = currentIdx >= 0 ? currentIdx : 0;
+      const nextIdx = (safeIdx + delta + sheetCourtIds.length) % sheetCourtIds.length;
+      setSheetCourtId(sheetCourtIds[nextIdx]);
+      setActiveCourtIdx(nextIdx);
+      setCalendarOpen(false);
+    },
+    [sheetCourtId, sheetCourtIds],
+  );
+
+  const changeSheetDate = (nextDate: string) => {
+    if (nextDate === sheetDate) return;
+    setSheetDate(nextDate);
+    setSheetSelected([]);
   };
 
-  const filteredArticles = useMemo(() => {
-    const base = category === 'all' ? ARTICLES : ARTICLES.filter((a) => a.category === category);
-    return expandedFeed || category !== 'all' ? base : base.slice(0, 4);
-  }, [category, expandedFeed]);
+  // Đóng detail sheet bằng phím Esc + chuyển sân bằng phím mũi tên + khóa cuộn nền
+  useEffect(() => {
+    if (sheetCourtId === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (calendarOpen) setCalendarOpen(false);
+        else setSheetCourtId(null);
+      } else if (!calendarOpen && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepSheetCourt(-1);
+      } else if (!calendarOpen && e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepSheetCourt(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sheetCourtId, calendarOpen, stepSheetCourt]);
+
+  const openCourtSheet = (courtId: number) => {
+    setSheetDate(today);
+    setSheetSelected([]);
+    setSheetSchedule(schedule);
+    setLoadedSheetDate(schedule ? today : null);
+    setCalendarOpen(false);
+    const [y, m] = today.split('-').map(Number);
+    setCalendarViewMonth({ year: y, month: m - 1 });
+    setSheetCourtId(courtId);
+  };
+
+  // Xử lý bấm ô giờ trong Detail Sheet (giữ nguyên toàn bộ luật BR-006, BR-007, D-01)
+  const activeSheetCourt: CourtScheduleDto | null = useMemo(() => {
+    if (sheetCourtId === null) return null;
+    const src = sheetSchedule ?? schedule;
+    return src?.courts.find((c) => c.courtId === sheetCourtId) ?? null;
+  }, [sheetCourtId, sheetSchedule, schedule]);
+
+  const sheetSelectedSet = useMemo(
+    () => new Set(sheetSelected.map((s) => slotKey(s.courtId, s.hour))),
+    [sheetSelected],
+  );
+
+  const handleSheetSlotClick = (court: CourtScheduleDto, slot: SlotDto) => {
+    const role = user?.role ?? 'CUSTOMER';
+    const tier = sheetSchedule?.tier ?? schedule?.tier ?? 'FREE';
+    const canOwnerBookOngoing = role === 'OWNER' && slot.status === 'PAST' && !!slot.isOngoing;
+
+    if (slot.status === 'PAST' && !canOwnerBookOngoing) {
+      toast.show(`${SRS_ERRORS['E-SportHub-001']} (E-SportHub-001)`, 'warning');
+      return;
+    }
+    if (slot.status === 'BOOKED') {
+      toast.show(`${SRS_ERRORS['E-SportHub-002']} (E-SportHub-002)`, 'warning');
+      return;
+    }
+
+    const item: SelectedSlot = {
+      courtId: court.courtId,
+      courtName: court.courtName,
+      date: sheetDate,
+      hour: slot.hour,
+      price: slot.price,
+    };
+
+    const k = slotKey(court.courtId, slot.hour);
+    const exists = sheetSelectedSet.has(k);
+    const next = exists
+      ? sheetSelected.filter((s) => slotKey(s.courtId, s.hour) !== k)
+      : [...sheetSelected, item];
+
+    if (role === 'CUSTOMER' && tier === 'FREE' && hasAlternateHourGap(next, court.courtId)) {
+      toast.show(`${SRS_ERRORS['E-SportHub-003']} (E-SportHub-003)`, 'warning');
+      return;
+    }
+
+    setSheetSelected(next);
+  };
+
+  const sheetTotalPrice = sheetSelected.reduce((sum, s) => sum + s.price, 0);
+  const selectedByCourt = useMemo(() => {
+    const map = new Map<number, { courtId: number; courtName: string; count: number }>();
+    for (const slot of sheetSelected) {
+      const existing = map.get(slot.courtId);
+      if (existing) existing.count += 1;
+      else map.set(slot.courtId, { courtId: slot.courtId, courtName: slot.courtName, count: 1 });
+    }
+    return Array.from(map.values()).sort((a, b) => a.courtId - b.courtId);
+  }, [sheetSelected]);
+  const hasOtherCourtSelected = selectedByCourt.some((c) => c.courtId !== sheetCourtId);
+  const sheetCourtIndex = sheetCourtId !== null ? sheetCourtIds.indexOf(sheetCourtId) : -1;
+  const prevSheetCourt =
+    sheetCourtIndex >= 0
+      ? courtCards[(sheetCourtIndex - 1 + courtCards.length) % courtCards.length]
+      : null;
+  const nextSheetCourt =
+    sheetCourtIndex >= 0
+      ? courtCards[(sheetCourtIndex + 1) % courtCards.length]
+      : null;
+  const currentHero = HERO_SLIDES[heroIdx];
+  const sheetVisual = sheetCourtId !== null ? COURT_VISUALS[sheetCourtId] : null;
 
   return (
-    <div className="home-stack home-page">
-      <section className="home-hero" aria-label="Giới thiệu SportHub">
-        <div className="container home-hero-inner">
-          <div className="home-hero-copy">
-            <span className="home-eyebrow">
-              <IconRacket width={15} height={15} />
-              <span>PLAY BADMINTON · CƠ SỞ 6 SÂN TIÊU CHUẨN</span>
-            </span>
-            <h1>Giữ trọn đam mê,<br />ở lại trên sân</h1>
-            <p className="home-hero-lead">Đặt sân dễ dàng · Vung vợt hết mình</p>
-            <p className="home-hero-description">
-              Cơ sở duy nhất gồm 6 sân thảm Yonex tiêu chuẩn thi đấu, đầy đủ tiện ích
-              sảnh chờ, quầy thu ngân và bãi đỗ xe rộng rãi.
-            </p>
-            <div className="home-feature-pills">
-              <span><IconRacket width={16} height={16} /> 6 Sân thi đấu</span>
-              <span><IconMapPin width={16} height={16} /> 1 Cơ sở duy nhất</span>
-              <span className="home-trophy"><IconTrophy width={16} height={16} /> Thảm Yonex chuẩn</span>
-            </div>
-            <Link to="/courts" className="hero-cta">
-              <span>Đặt sân ngay</span>
-              <IconChevronRight width={16} height={16} />
-            </Link>
-          </div>
-
-          <form className="home-booking-card" onSubmit={searchAvailability}>
-            <h2>TÌM &amp; ĐẶT SÂN</h2>
-
-            <div className="home-booking-field">
-              <label htmlFor="home-court-choice">Chọn sân đấu</label>
-              <select
-                id="home-court-choice"
-                value={courtChoice}
-                onChange={(e) => setCourtChoice(e.target.value)}
-              >
-                <option value="all">Tất cả 6 sân (Sân 1 - Sân 6)</option>
-                {[1, 2, 3, 4, 5, 6].map((court) => (
-                  <option key={court} value={`Sân ${court}`}>Sân {court}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="home-booking-field">
-              <label htmlFor="home-date-choice">Ngày chơi</label>
-              <select
-                id="home-date-choice"
-                value={dateChoice}
-                onChange={(e) => setDateChoice(e.target.value as 'today_default' | 'today' | 'tomorrow')}
-              >
-                <option value="today_default">Hôm nay / Ngày mai</option>
-                <option value="today">Hôm nay</option>
-                <option value="tomorrow">Ngày mai</option>
-              </select>
-            </div>
-
-            <div className="home-booking-field">
-              <label htmlFor="home-period-choice">Khung giờ mong muốn</label>
-              <select
-                id="home-period-choice"
-                value={periodChoice}
-                onChange={(e) => setPeriodChoice(e.target.value)}
-              >
-                <option value="all">Tất cả khung giờ</option>
-                <option value="morning">Buổi sáng · 08:00–12:00</option>
-                <option value="afternoon">Buổi chiều · 12:00–17:00</option>
-                <option value="evening">Buổi tối · 17:00–22:00</option>
-              </select>
-            </div>
-
-            <button className="home-booking-submit" type="submit">
-              <IconSearch width={16} height={16} />
-              <span>Tìm lịch trống &amp; Đặt ngay</span>
-            </button>
-          </form>
-        </div>
-
-        <button
-          type="button"
-          className="hero-scroll-hint"
-          aria-label="Cuộn xuống xem Thông báo và Nhịp sống cầu lông"
-          onClick={() =>
-            document.getElementById('home-notice')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }
-        >
-          <svg
-            className="hero-scroll-arrow"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+    <div className="ed-home">
+      {/* ===== 1. HERO FULL-BLEED EDITORIAL (98% KHỚP VIDEO 00:00) ===== */}
+      <section className="ed-hero" aria-label="Giới thiệu SportHub">
+        <div className="ed-hero-stage">
+          <div
+            className="ed-hero-bg is-active"
+            style={{ backgroundImage: `url(${HERO_BG_IMAGE})` }}
             aria-hidden="true"
-          >
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <polyline points="6 13 12 19 18 13" />
-          </svg>
-        </button>
-      </section>
+          />
+          <div className="ed-hero-scrim" aria-hidden="true" />
 
-      {/* Thanh Thông báo */}
-      <button
-        type="button"
-        id="home-notice"
-        className="notice-bar"
-        onClick={() => setNoticeOpen(true)}
-        aria-label="Xem chi tiết thông báo bảo trì"
-      >
-        <span className="notice-pill">
-          <IconMegaphone />
-          <span>Thông báo:</span>
-        </span>
-        <span className="notice-text">
-          Thông báo bảo trì định kỳ thiết bị thảm sân &amp; hệ thống đèn LED tại các cụm sân
-        </span>
-        <span className="notice-arrow">
-          <IconChevronRight />
-        </span>
-      </button>
+          <div className="ed-hero-content">
+            <div key={heroIdx} className="ed-hero-morph-wrap">
+              <h1 className="ed-hero-title">
+                <span>{currentHero.titlePrefix} </span>
+                <span className="ed-serif-italic">{currentHero.titleItalic}</span>
+                <br />
+                <span>{currentHero.titleLine2}</span>
+              </h1>
+            </div>
 
-      {/* Hệ thống 6 sân thi đấu — cơ cấu giá chuẩn file TỔNG (80k–120k Thường · 50k–80k Pro) */}
-      <section className="court-showcase-section" id="courts-overview" aria-labelledby="courts-overview-heading">
-        <div className="court-showcase-header">
-          <span className="court-showcase-eyebrow">HỆ THỐNG 6 SÂN TIÊU CHUẨN</span>
-          <h2 id="courts-overview-heading" className="court-showcase-title">Hệ thống 6 sân thi đấu</h2>
-          <p className="court-showcase-subtitle">
-            Thảm Yonex 4.5mm · Đèn LED chống chói · Sẵn sàng đón lông thủ
-          </p>
-        </div>
-
-        <div className="court-showcase-grid">
-          {courtShowcase.map((court) => {
-            const badge = COURT_BADGE_META[court.status];
-            const isProUser = user?.tier === 'PRO';
-            return (
-              <article key={court.id} className="court-showcase-card">
-                <div className="court-showcase-thumb">
-                  <img src={court.image} alt={court.title} loading="lazy" />
-                  <span className={`court-status-pill ${badge.className}`}>
-                    <span className="court-status-dot" aria-hidden="true" />
-                    <span>{badge.label}</span>
-                  </span>
-                </div>
-
-                <div className="court-showcase-body">
-                  <h3 className="court-showcase-name">{court.title}</h3>
-                  <div className="court-showcase-price">
-                    {isProUser
-                      ? `${formatMoney(pricingRange.proMin)} – ${formatMoney(pricingRange.proMax)} / giờ`
-                      : `${formatMoney(pricingRange.regularMin)} – ${formatMoney(pricingRange.regularMax)} / giờ`}
-                  </div>
-                  <div className="court-showcase-price-sub">
-                    {isProUser
-                      ? `Đang áp dụng Gói Pro (Thường: ${formatMoney(pricingRange.regularMin)} – ${formatMoney(pricingRange.regularMax)})`
-                      : `Gói Pro: ${formatMoney(pricingRange.proMin)} – ${formatMoney(pricingRange.proMax)} / giờ`}
-                  </div>
-                  <Link
-                    to={`/courts?q=${encodeURIComponent(court.queryName)}&date=${today}`}
-                    className="court-showcase-cta"
-                  >
-                    Đặt ngay
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Chuyên mục Nhịp sống cầu lông */}
-      <section className="feed-section" id="news" aria-labelledby="feed-heading">
-        <div className="feed-header">
-          <div>
-            <h2 id="feed-heading" className="feed-title">Nhịp sống cầu lông</h2>
-            <p className="feed-subtitle">Kỹ thuật, tin tức &amp; nguồn cảm hứng mỗi ngày</p>
+            <div className="ed-hero-bottom">
+              <p key={heroIdx} className="ed-hero-desc ed-hero-morph-wrap">{currentHero.subtitle}</p>
+              <div className="ed-hero-cta-row">
+                <button
+                  type="button"
+                  className="ed-hero-pill-btn"
+                  onClick={() =>
+                    document
+                      .getElementById('courts-carousel')
+                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                >
+                  Đặt sân ngay
+                </button>
+              </div>
+            </div>
           </div>
+        </div>
+      </section>
+
+      {/* ===== 2. CURVED 3D COVERFLOW CAROUSEL OF 6 COURTS (98% KHỚP VIDEO 00:04–00:12) ===== */}
+      <section className="ed-carousel-section" id="courts-carousel" aria-labelledby="ed-carousel-heading">
+        <div className="ed-section-head" data-reveal="up">
+          <span className="ed-eyebrow-pill">HỆ THỐNG 6 SÂN</span>
+          <h2 id="ed-carousel-heading" className="ed-display-heading">
+            Khám Phá <span className="ed-serif-italic">Những Sân</span>
+            <br />
+            <span className="ed-serif-italic">Thi Đấu</span> Nổi Bật
+          </h2>
+        </div>
+
+        <div className="ed-coverflow-outer" data-reveal="scale" data-reveal-delay="120">
+          <div className="ed-coverflow-stage" role="region" aria-label="Danh sách 6 sân cầu lông">
+            {courtCards.map((court, idx) => {
+              let diff = idx - activeCourtIdx;
+              if (diff > 3) diff -= 6;
+              if (diff < -3) diff += 6;
+              const isCenter = diff === 0;
+              const isHidden = Math.abs(diff) > 2;
+
+              return (
+                <article
+                  key={court.courtId}
+                  className={`ed-cf-card ${isCenter ? 'is-center' : ''}`}
+                  data-offset={diff}
+                  aria-hidden={isHidden}
+                  onClick={() => {
+                    if (isCenter) openCourtSheet(court.courtId);
+                    else setActiveCourtIdx(idx);
+                  }}
+                >
+                  <img src={court.image} alt={court.courtName} className="ed-cf-img" loading="lazy" />
+                  <div className="ed-cf-scrim" aria-hidden="true" />
+
+                  <div className="ed-cf-body">
+                    <div className="ed-cf-title-row">
+                      <h3 className="ed-cf-title">{court.courtName}</h3>
+                      <span className="ed-cf-price-text">{formatMoney(court.startingPrice)}</span>
+                    </div>
+                    <div className="ed-cf-tags">
+                      <span className="ed-cf-tag">{court.badge}</span>
+                      <span className="ed-cf-tag is-green">
+                        Còn {court.freeSlots}/{court.totalSlots} giờ
+                      </span>
+                    </div>
+                    <p className="ed-cf-desc">{court.tagline}</p>
+                    <button
+                      type="button"
+                      className="ed-cf-explore-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (isCenter) openCourtSheet(court.courtId);
+                        else setActiveCourtIdx(idx);
+                      }}
+                    >
+                      Khám phá
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="ed-carousel-footer" data-reveal="up" data-reveal-delay="180">
           <button
             type="button"
-            className="feed-more-btn"
-            onClick={() => {
-              setCategory('all');
-              setExpandedFeed((prev) => !prev);
-            }}
+            className="ed-circle-nav-btn"
+            aria-label="Sân trước"
+            onClick={() => stepCarousel(-1)}
           >
-            <span>{expandedFeed ? 'Thu gọn' : 'Xem thêm'}</span>
-            <IconArrowRight width={16} height={16} />
+            <ArrowLeft size={16} aria-hidden="true" />
+          </button>
+          <span className="ed-carousel-counter">
+            Sân {activeCourtIdx + 1} / 6
+          </span>
+          <button
+            type="button"
+            className="ed-circle-nav-btn"
+            aria-label="Sân tiếp theo"
+            onClick={() => stepCarousel(1)}
+          >
+            <ArrowRight size={16} aria-hidden="true" />
           </button>
         </div>
+      </section>
 
-        <div className="category-pills" role="tablist" aria-label="Danh mục bài viết">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              role="tab"
-              aria-selected={category === c.key}
-              className={`category-pill ${category === c.key ? 'active' : ''}`}
-              onClick={() => setCategory(c.key)}
-            >
-              {c.label}
-            </button>
-          ))}
+      {/* ===== 3. ABOUT BENTO GRID WITH INTERACTIVE TOGGLE & DOTTED STAT BARS (98% KHỚP VIDEO 00:20–00:24) ===== */}
+      <section ref={bentoRef} className="ed-bento-section" id="about-sporthub" aria-labelledby="ed-about-heading">
+        <div className="ed-bento-intro">
+          <div data-reveal="up">
+            <span className="ed-eyebrow-pill">VỀ SPORTHUB</span>
+          </div>
+          <p id="ed-about-heading" className="ed-bento-lead" data-reveal="up" data-reveal-delay="100">
+            <strong>SportHub không chỉ là một cụm sân — đó là nhịp sống thể thao.</strong>{' '}
+            <span>
+              Từ mặt thảm giảm chấn chuẩn BWF đến hệ thống đặt lịch minh bạch và nhận sân bằng mã QR, mọi trải nghiệm đều được thiết kế gọn gàng cho từng trận cầu.
+            </span>
+          </p>
         </div>
 
-        <div className="article-grid">
-          {filteredArticles.map((article) => (
-            <article
-              key={article.id}
-              className="article-card"
-              onClick={() => setSelectedArticle(article)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  setSelectedArticle(article);
+        <div className="ed-bento-grid">
+          {/* Card 1: Dark card with interactive Pro toggle */}
+          <div className="ed-bento-card ed-bento-dark" data-reveal="up" data-reveal-delay="60">
+            <div className="ed-bento-dark-top">
+              <span className="ed-bento-toggle-label">
+                {proPreviewOn ? 'Gói Pro ưu đãi' : 'Gói Thường'}
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={proPreviewOn}
+                aria-label="Chuyển đổi xem quyền lợi Gói Pro và Gói Thường"
+                className={`ed-toggle-switch ${proPreviewOn ? 'is-on' : ''}`}
+                onClick={() => setProPreviewOn((v) => !v)}
+              >
+                <span className="ed-toggle-knob" />
+              </button>
+            </div>
+
+            <div className="ed-bento-dark-body">
+              {proPreviewOn ? (
+                <p className="ed-bento-dark-copy">
+                  Nâng cấp Gói Pro chỉ <strong>199.000đ / 30 ngày</strong>: giảm ngay còn{' '}
+                  <strong>{formatMoney(pricingRange.proMin)}</strong> giờ thường &amp;{' '}
+                  <strong>{formatMoney(pricingRange.proMax)}</strong> giờ cao điểm —{' '}
+                  <span>tự do chọn khung giờ không bị chặn xen kẽ.</span>
+                </p>
+              ) : (
+                <p className="ed-bento-dark-copy">
+                  Đặt sân linh hoạt theo nhịp độ của bạn với{' '}
+                  <strong>{formatMoney(pricingRange.regularMin)}</strong> giờ thường &amp;{' '}
+                  <strong>{formatMoney(pricingRange.regularMax)}</strong> giờ cao điểm —{' '}
+                  <span>cọc chỉ 20% qua mã QR, hủy trước 8 giờ hoàn 100%.</span>
+                </p>
+              )}
+            </div>
+
+            {proPreviewOn ? (
+              <Link to="/pro" className="ed-bento-pill-btn">
+                Khám phá Gói Pro
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="ed-bento-pill-btn"
+                onClick={() =>
+                  document
+                    .getElementById('courts-carousel')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
                 }
-              }}
+              >
+                Chọn sân ngay
+              </button>
+            )}
+          </div>
+
+          {/* Card 2: Full-bleed athlete photo with floating glass pill */}
+          <div className="ed-bento-card ed-bento-photo" data-reveal="up" data-reveal-delay="180">
+            <img src="/images/hero-court-banner.jpg" alt="Không gian thi đấu SportHub" loading="lazy" />
+            <div className="ed-bento-photo-scrim" aria-hidden="true" />
+            <span className="ed-bento-glass-pill">Dành cho lông thủ</span>
+          </div>
+
+          {/* Card 3: Light surface card with Dotted Stat Bars */}
+          <div className="ed-bento-card ed-bento-stats" data-reveal="up" data-reveal-delay="300">
+            <div>
+              <div className="ed-bento-big-num">84+</div>
+              <div className="ed-bento-big-sub">Ca giờ mỗi ngày</div>
+              <p className="ed-bento-stats-desc">
+                6 sân thảm Yonex tiêu chuẩn vận hành liên tục từ 08:00 đến 22:00, sẵn sàng cho mọi trận giao hữu và tập luyện.
+              </p>
+            </div>
+
+            <div className="ed-dotted-list">
+              {BENTO_METRICS.map((metric) => (
+                <div key={metric.label} className="ed-dotted-row">
+                  <span className="ed-dotted-label">{metric.label}</span>
+                  <span className="ed-dotted-track" aria-hidden="true">
+                    {Array.from({ length: metric.totalDots }).map((_, dotIdx) => (
+                      <span
+                        key={dotIdx}
+                        className={`ed-dot ${bentoVisible && dotIdx < metric.filledDots ? 'is-filled' : ''}`}
+                        style={{ transitionDelay: `${dotIdx * 28}ms` }}
+                      />
+                    ))}
+                  </span>
+                  <span className="ed-dotted-val">{metric.valueLabel}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== 4. ROLLING STAT COUNTERS ROW (98% KHỚP VIDEO 00:22–00:24) ===== */}
+      <section ref={statsRef} className="ed-counters-section" aria-label="Thông số nổi bật">
+        <div className="ed-counters-grid">
+          {ROLLING_STATS.map((stat, idx) => (
+            <div
+              key={stat.label}
+              className="ed-counter-item"
+              data-reveal="up"
+              data-reveal-delay={String(idx * 90)}
             >
-              <div className="article-thumb">
-                <img
-                  src={article.image}
-                  alt={article.title}
-                  loading="lazy"
-                  onError={(e) => {
-                    e.currentTarget.src = article.fallbackSvg;
-                  }}
+              <div className="ed-counter-value">
+                <RollingCounter
+                  target={stat.target}
+                  suffix={stat.suffix}
+                  active={statsVisible}
+                  reducedMotion={reducedMotion}
                 />
               </div>
-              <div className="article-body">
-                <div className="article-meta">
-                  <span className={`article-tag article-tag-${article.tagTone}`}>
-                    {article.categoryLabel}
-                  </span>
-                  <span className="article-read-time">{article.readTime}</span>
-                </div>
-                <h3 className="article-heading">{article.title}</h3>
-                <p className="article-excerpt">{article.excerpt}</p>
-                <span className="article-read-more">
-                  <span>Đọc chi tiết</span>
-                  <IconArrowRight width={15} height={15} />
-                </span>
-              </div>
-            </article>
+              <div className="ed-counter-label">{stat.label}</div>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* Modal chi tiết Thông báo */}
-      <Modal
-        open={noticeOpen}
-        title="Thông báo vận hành cụm sân"
-        onClose={() => setNoticeOpen(false)}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setNoticeOpen(false)}>Đóng</Button>
-            <Button
-              onClick={() => {
-                setNoticeOpen(false);
-                navigate('/courts');
-              }}
+      {/* ===== 5. SPLIT-PANEL COURT BOOKING DETAIL SHEET (98% KHỚP VIDEO 00:14–00:18) ===== */}
+      {sheetCourtId !== null && (
+        <div
+          className="ed-sheet-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ed-sheet-title"
+          onClick={() => setSheetCourtId(null)}
+        >
+          <div className="ed-sheet-stage" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="ed-sheet-nav-btn is-prev"
+              aria-label={prevSheetCourt ? `Sân trước (${prevSheetCourt.courtName})` : 'Sân trước'}
+              title={prevSheetCourt ? `Sân trước (${prevSheetCourt.courtName})` : 'Sân trước'}
+              onClick={() => stepSheetCourt(-1)}
             >
-              Xem lịch sân trống
-            </Button>
-          </>
-        }
-      >
-        <div className="stack">
-          <p>
-            <strong>SportHub</strong> tiến hành kiểm tra, vệ sinh thảm BWF tiêu chuẩn và cân chỉnh
-            hệ thống đèn LED chống chói định kỳ vào khung giờ <strong>00:00 – 05:30 sáng Thứ Ba hằng tuần</strong>
-            (ngoài khung giờ hoạt động của khách hàng).
-          </p>
-          <p className="muted small">
-            Toàn bộ các khung giờ mở cửa từ 08:00 – 22:00 tại 6 sân vẫn hoạt động bình thường. Mọi thắc mắc vui lòng
-            liên hệ CSKH trực tuyến hoặc hotline 1900 6868.
-          </p>
-        </div>
-      </Modal>
+              <CaretLeft size={22} weight="bold" aria-hidden="true" />
+            </button>
 
-      {/* Modal đọc bài viết */}
-      <Modal
-        open={!!selectedArticle}
-        title={selectedArticle?.categoryLabel ?? 'Chi tiết bài viết'}
-        onClose={() => setSelectedArticle(null)}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setSelectedArticle(null)}>Đóng</Button>
-            <Button
-              onClick={() => {
-                setSelectedArticle(null);
-                navigate('/courts');
-              }}
-            >
-              Đặt sân tập ngay
-            </Button>
-          </>
-        }
-      >
-        {selectedArticle && (
-          <div className="stack">
-            <div>
-              <span className={`article-tag article-tag-${selectedArticle.tagTone}`}>
-                {selectedArticle.categoryLabel} · {selectedArticle.readTime}
-              </span>
-              <h2 style={{ marginTop: 10, marginBottom: 4 }}>{selectedArticle.title}</h2>
+            <div className="ed-sheet-dialog">
+              {/* Cột trái: Ảnh sân full-height + tên sân + pill giá (giống video 00:16) */}
+              <div className="ed-sheet-left">
+                <img
+                  src={sheetVisual?.image ?? '/images/court-cluster.jpg'}
+                  alt={activeSheetCourt?.courtName ?? `Sân ${sheetCourtId}`}
+                />
+                <div className="ed-sheet-left-scrim" aria-hidden="true" />
+                <div className="ed-sheet-left-footer">
+                  <span className="ed-sheet-left-brand">
+                    {activeSheetCourt?.courtName ?? `Sân ${sheetCourtId}`}
+                  </span>
+                  <span className="ed-sheet-left-price">{formatMoney(basePrice)}</span>
+                </div>
+              </div>
+
+              {/* Cột phải: Tiêu đề + Bộ chọn ngày & Lưới 4 màu BR-007 rộng rãi */}
+              <div className="ed-sheet-right">
+                <div className="ed-sheet-header">
+                  <div>
+                    <div className="ed-sheet-eyebrow">
+                      {sheetVisual?.badge ?? 'DÃY A · CHUẨN BWF'}
+                      {sheetCourtIndex >= 0 ? ` · ${sheetCourtIndex + 1}/${courtCards.length}` : ''}
+                    </div>
+                    <h2 id="ed-sheet-title" className="ed-sheet-display-title">
+                      {activeSheetCourt?.courtName ?? `Sân ${sheetCourtId}`}{' '}
+                      <span className="ed-serif-italic">{sheetVisual?.italicTag ?? 'Tiêu Chuẩn'}</span>
+                    </h2>
+                    <p className="ed-sheet-subtitle">{sheetVisual?.tagline ?? getCourtSubtitle(sheetCourtId)}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="ed-sheet-close"
+                    aria-label="Đóng bảng đặt sân"
+                    onClick={() => setSheetCourtId(null)}
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </div>
+
+                {/* Chọn ngày + chú thích 4 màu BR-007 */}
+                <div className="ed-sheet-controls">
+                  <div className="ed-date-stepper-wrap" ref={calendarPopoverRef}>
+                    <div className="ed-date-stepper">
+                      <button
+                        type="button"
+                        className="ed-date-step-btn"
+                        aria-label="Ngày trước"
+                        disabled={sheetDate <= today}
+                        onClick={() => changeSheetDate(clampIsoDate(addDays(sheetDate, -1), today, maxDate))}
+                      >
+                        <CaretLeft size={16} weight="bold" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className={`ed-date-display-btn ${calendarOpen ? 'is-open' : ''}`}
+                        aria-expanded={calendarOpen}
+                        aria-label="Mở lịch chọn ngày chơi"
+                        onClick={() => {
+                          const [y, m] = sheetDate.split('-').map(Number);
+                          setCalendarViewMonth({ year: y, month: m - 1 });
+                          setCalendarOpen((open) => !open);
+                        }}
+                      >
+                        <span>{formatDate(sheetDate)}</span>
+                        <CalendarBlank size={16} weight="bold" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="ed-date-step-btn"
+                        aria-label="Ngày sau"
+                        disabled={sheetDate >= maxDate}
+                        onClick={() => changeSheetDate(clampIsoDate(addDays(sheetDate, 1), today, maxDate))}
+                      >
+                        <CaretRight size={16} weight="bold" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                  {calendarOpen && (
+                    <div className="ed-cal-popover" role="dialog" aria-label="Chọn ngày trong 7 ngày tới">
+                      <div className="ed-cal-head">
+                        <span className="ed-cal-month-title">
+                          Tháng {calendarViewMonth.month + 1} / {calendarViewMonth.year}
+                        </span>
+                        <div className="ed-cal-nav-group">
+                          <button
+                            type="button"
+                            className="ed-cal-nav-btn"
+                            aria-label="Tháng trước"
+                            onClick={() => shiftCalendarMonth(-1)}
+                          >
+                            <CaretLeft size={15} weight="bold" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="ed-cal-nav-btn"
+                            aria-label="Tháng sau"
+                            onClick={() => shiftCalendarMonth(1)}
+                          >
+                            <CaretRight size={15} weight="bold" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="ed-cal-weekdays" aria-hidden="true">
+                        <span>T2</span>
+                        <span>T3</span>
+                        <span>T4</span>
+                        <span>T5</span>
+                        <span>T6</span>
+                        <span>T7</span>
+                        <span>CN</span>
+                      </div>
+
+                      <div className="ed-cal-grid">
+                        {calendarDays.map((day) => (
+                          <button
+                            key={day.iso}
+                            type="button"
+                            disabled={!day.isSelectable}
+                            aria-pressed={day.isSelected}
+                            aria-label={`Ngày ${formatDate(day.iso)}`}
+                            className={`ed-cal-day ${
+                              day.isSelected
+                                ? 'is-selected'
+                                : day.isSelectable
+                                  ? 'is-available'
+                                  : 'is-disabled'
+                            } ${day.isToday ? 'is-today' : ''}`}
+                            onClick={() => {
+                              changeSheetDate(day.iso);
+                              setCalendarOpen(false);
+                            }}
+                          >
+                            {day.dayNum}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="ed-cal-foot">
+                        <span className="ed-cal-window-note">Mở đặt 7 ngày kế tiếp</span>
+                        <button
+                          type="button"
+                          className="ed-cal-today-btn"
+                          onClick={() => {
+                            changeSheetDate(today);
+                            setCalendarOpen(false);
+                          }}
+                        >
+                          Hôm nay
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="ed-legend-bar is-compact" aria-label="Chú thích trạng thái">
+                  <span className="ed-legend-item">
+                    <i className="ed-swatch is-free" aria-hidden="true" />
+                    <span>Trống</span>
+                  </span>
+                  <span className="ed-legend-item">
+                    <i className="ed-swatch is-selected" aria-hidden="true" />
+                    <span>Đang chọn</span>
+                  </span>
+                  <span className="ed-legend-item">
+                    <i className="ed-swatch is-booked" aria-hidden="true" />
+                    <span>Đã đặt</span>
+                  </span>
+                  <span className="ed-legend-item">
+                    <i className="ed-swatch is-past" aria-hidden="true" />
+                    <span>Quá giờ</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Lưới 4 cột khung giờ */}
+              <div className={`ed-slot-grid-4 ${sheetLoading ? 'is-loading' : ''}`}>
+                {(activeSheetCourt?.slots ?? []).map((slot) => {
+                  const isSelected = sheetSelectedSet.has(slotKey(sheetCourtId, slot.hour));
+                  const isOwnerOngoing =
+                    user?.role === 'OWNER' && slot.status === 'PAST' && !!slot.isOngoing;
+                  const isDisabled =
+                    (slot.status === 'PAST' && !isOwnerOngoing) ||
+                    (slot.status === 'BOOKED' && user?.role !== 'OWNER');
+
+                  const stateClass = isSelected
+                    ? 'is-selected'
+                    : slot.status === 'AVAILABLE' || isOwnerOngoing
+                      ? 'is-free'
+                      : slot.status === 'BOOKED'
+                        ? 'is-booked'
+                        : 'is-past';
+
+                  const statusLabel = isSelected
+                    ? 'Đang chọn'
+                    : isOwnerOngoing
+                      ? 'Đang diễn ra'
+                      : slot.status === 'AVAILABLE'
+                        ? slot.isPeak
+                          ? 'Trống · Cao điểm'
+                          : 'Trống'
+                        : slot.status === 'BOOKED'
+                          ? 'Đã đặt'
+                          : 'Quá giờ';
+
+                  const priceLabel =
+                    isSelected || slot.status === 'AVAILABLE' || isOwnerOngoing
+                      ? formatMoney(slot.price)
+                      : '—';
+
+                  return (
+                    <button
+                      key={slot.hour}
+                      type="button"
+                      className={`ed-slot-tile ${stateClass}`}
+                      aria-pressed={isSelected}
+                      aria-disabled={isDisabled || undefined}
+                      aria-label={`${activeSheetCourt?.courtName ?? `Sân ${sheetCourtId}`}, ${pad2(slot.hour)}:00 - ${pad2(slot.hour + 1)}:00, ${statusLabel}, ${priceLabel}`}
+                      onClick={() => activeSheetCourt && handleSheetSlotClick(activeSheetCourt, slot)}
+                    >
+                      <span className="ed-slot-tile-time">
+                        {pad2(slot.hour)}:00 - {pad2(slot.hour + 1)}:00
+                      </span>
+                      <span className="ed-slot-tile-status">{statusLabel}</span>
+                      <span className="ed-slot-tile-price">{priceLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Điểm dừng phần B — logic đặt sân & thanh toán QR (UC-04, UC-05) do thành viên A đảm nhận */}
+              <div className="ed-sheet-cta-wrap">
+                {(selectedByCourt.length > 1 || hasOtherCourtSelected) && (
+                  <div className="ed-sheet-selected-courts" aria-label="Các sân đang chọn">
+                    <span className="ed-sheet-selected-label">Đang chọn:</span>
+                    <div className="ed-sheet-selected-chips">
+                      {selectedByCourt.map((item) => (
+                        <button
+                          key={item.courtId}
+                          type="button"
+                          className={`ed-sheet-court-chip ${item.courtId === sheetCourtId ? 'is-active' : ''}`}
+                          onClick={() => {
+                            setSheetCourtId(item.courtId);
+                            const idx = sheetCourtIds.indexOf(item.courtId);
+                            if (idx >= 0) setActiveCourtIdx(idx);
+                          }}
+                        >
+                          <span>{item.courtName}</span>
+                          <span className="ed-sheet-court-chip-count">{item.count}h</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="ed-sheet-primary-btn"
+                  onClick={() => {
+                    // Điểm bàn giao cho thành viên A (UC-04 Đặt sân trực tuyến & UC-05 Thanh toán QR)
+                  }}
+                >
+                  <CalendarBlank size={18} aria-hidden="true" />
+                  <span>
+                    {sheetSelected.length > 0
+                      ? selectedByCourt.length > 1
+                        ? `Đặt sân ngay (${selectedByCourt.length} sân · ${sheetSelected.length}h · ${formatMoney(sheetTotalPrice)})`
+                        : `Đặt sân ngay (${sheetSelected.length}h · ${formatMoney(sheetTotalPrice)})`
+                      : 'Đặt sân ngay'}
+                  </span>
+                </button>
+              </div>
             </div>
-            {selectedArticle.content.map((para, idx) => (
-              <p key={idx} style={{ margin: 0, color: '#374151' }}>{para}</p>
-            ))}
+            </div>
+
+            <button
+              type="button"
+              className="ed-sheet-nav-btn is-next"
+              aria-label={nextSheetCourt ? `Sân tiếp theo (${nextSheetCourt.courtName})` : 'Sân tiếp theo'}
+              title={nextSheetCourt ? `Sân tiếp theo (${nextSheetCourt.courtName})` : 'Sân tiếp theo'}
+              onClick={() => stepSheetCourt(1)}
+            >
+              <CaretRight size={22} weight="bold" aria-hidden="true" />
+            </button>
           </div>
-        )}
-      </Modal>
+        </div>
+      )}
     </div>
   );
 }
