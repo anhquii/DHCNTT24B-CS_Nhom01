@@ -464,6 +464,18 @@
   justify-content: center;
 }
 
+@keyframes edHeroBreathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.38), 0 0 0 0 rgba(255, 255, 255, 0.32);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 22px 44px -10px rgba(21, 128, 61, 0.48), 0 0 0 10px rgba(255, 255, 255, 0);
+  }
+}
+
 .ed-hero-pill-btn {
   display: inline-flex;
   align-items: center;
@@ -479,7 +491,8 @@
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 16px 36px -12px rgba(0, 0, 0, 0.38);
+  will-change: transform;
+  animation: edHeroBreathe 2.8s ease-in-out infinite;
   transition:
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 220ms ease,
@@ -487,9 +500,16 @@
 }
 
 .ed-hero-pill-btn:hover {
-  transform: translateY(-2px);
+  animation-play-state: paused;
+  transform: scale(1.07) translateY(-2px);
   background: #f0fdf4;
-  box-shadow: 0 20px 42px -12px rgba(21, 128, 61, 0.42);
+  box-shadow: 0 20px 42px -12px rgba(21, 128, 61, 0.48);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-hero-pill-btn {
+    animation: none;
+  }
 }
 
 /* ===== 3. CURVED 3D COVERFLOW CAROUSEL ===== */

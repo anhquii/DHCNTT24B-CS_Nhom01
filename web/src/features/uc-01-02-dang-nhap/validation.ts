@@ -2,7 +2,7 @@ import type { RegisterRequest } from '../../lib/types';
 
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 
-export const PHONE_REGEX = /^0\d{9}$/;
+export const PHONE_REGEX = /^0\d{9,10}$/;
 export const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export const normalizePhone = (phone: string) => {
@@ -18,7 +18,7 @@ export function validateRegister(v: RegisterRequest): FieldErrors<RegisterReques
     e.fullName = 'Họ tên phải từ 2 đến 100 ký tự.';
   }
   if (!PHONE_REGEX.test(normalizePhone(v.phone))) {
-    e.phone = 'Số điện thoại gồm 10 số, bắt đầu bằng 0.';
+    e.phone = 'Số điện thoại gồm 10 hoặc 11 số, bắt đầu bằng 0.';
   }
   const trimmedEmail = v.email.trim();
   if (!EMAIL_REGEX.test(trimmedEmail) || trimmedEmail.length > 254) {

@@ -16,7 +16,7 @@ public sealed record PhoneNumber
     public static PhoneNumber Create(string? input)
         => TryCreate(input, out var phone)
             ? phone
-            : throw new DomainException(ErrorCodes.InvalidInput, "Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0.");
+            : throw new DomainException(ErrorCodes.InvalidInput, "Số điện thoại phải gồm 10 hoặc 11 chữ số, bắt đầu bằng 0.");
 
     public static bool TryCreate(string? input, out PhoneNumber phone)
     {
@@ -27,7 +27,7 @@ public sealed record PhoneNumber
         var digits = new string(input.Where(c => !char.IsWhiteSpace(c) && c is not '.' and not '-').ToArray());
         if (digits.StartsWith("+84")) digits = "0" + digits[3..];
 
-        if (digits.Length != 10 || digits[0] != '0' || !digits.All(char.IsAsciiDigit)) return false;
+        if (digits.Length is < 10 or > 11 || digits[0] != '0' || !digits.All(char.IsAsciiDigit)) return false;
         phone = new PhoneNumber(digits);
         return true;
     }

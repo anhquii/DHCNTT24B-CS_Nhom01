@@ -25,6 +25,15 @@ describe('UC-01/02 Auth validation', () => {
     });
     expect(Object.keys(ok)).toHaveLength(0);
     expect(normalizePhone('+84912345678')).toBe('0912345678');
+
+    const ok11 = validateRegister({
+      fullName: 'Nguyễn Văn B',
+      phone: '01234567890',
+      email: 'b@b.vn',
+      password: 'Password1',
+      confirmPassword: 'Password1',
+    });
+    expect(Object.keys(ok11)).toHaveLength(0);
   });
 
   it('validates login fields', () => {

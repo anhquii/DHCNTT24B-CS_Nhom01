@@ -10,6 +10,8 @@ public class ValueObjectTests
     [InlineData("+84912345678", "0912345678")]
     [InlineData(" 0912.345.678 ", "0912345678")]
     [InlineData("0912-345-678", "0912345678")]
+    [InlineData("01234567890", "01234567890")]
+    [InlineData("+841234567890", "01234567890")]
     public void PhoneNumberCreate_ValidInput_Normalizes(string input, string expected)
     {
         Assert.Equal(expected, PhoneNumber.Create(input).Value);
@@ -19,6 +21,7 @@ public class ValueObjectTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("091234567")]    // 9 chữ số
+    [InlineData("012345678901")] // 12 chữ số
     [InlineData("1912345678")]   // không bắt đầu bằng 0
     [InlineData("09123456ab")]
     public void PhoneNumberCreate_InvalidInput_ThrowsInvalidInput(string? input)

@@ -432,7 +432,7 @@ export function AuthModal() {
                 </div>
               )}
 
-              <form className="sh-form is-register" onSubmit={handleRegisterSubmit} noValidate>
+              <form className="sh-form is-register" onSubmit={handleRegisterSubmit} autoComplete="off" noValidate>
                 <div className="sh-field">
                   <label htmlFor="sh-reg-name">Họ và tên</label>
                   <div className={`sh-input-shell ${regErrors.fullName ? 'has-error' : ''}`}>
@@ -514,7 +514,9 @@ export function AuthModal() {
                     <input
                       id="sh-reg-pass"
                       type={showRegPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
+                      autoComplete="one-time-code"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
                       placeholder="Từ 8 ký tự, có chữ và số"
                       value={regForm.password}
                       aria-invalid={regErrors.password ? 'true' : undefined}
@@ -554,7 +556,9 @@ export function AuthModal() {
                     <input
                       id="sh-reg-confirm"
                       type={showRegPassword ? 'text' : 'password'}
-                      autoComplete="new-password"
+                      autoComplete="one-time-code"
+                      data-lpignore="true"
+                      data-1p-ignore="true"
                       placeholder="Nhập lại mật khẩu"
                       value={regForm.confirmPassword}
                       aria-invalid={regErrors.confirmPassword ? 'true' : undefined}
