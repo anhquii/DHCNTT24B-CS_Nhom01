@@ -9,13 +9,15 @@ public sealed record ProStatusDto(
     int NormalPricePro,
     int PeakPricePro);
 
-/// <summary>Thông tin QR mô phỏng trước khi khách xác nhận thanh toán (chưa nâng hạng — FR-008).</summary>
+/// <summary>Thông tin QR mô phỏng (kèm đường dẫn VietQR thử nghiệm nếu có) trước khi khách xác nhận thanh toán (FR-008).</summary>
 public sealed record ProQrDto(
     string QrReference,
     int Amount,
     int DurationDays,
     string QrPayload,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? VietQrUrl = null,
+    string PaymentMode = "Simulated");
 
 /// <summary>Biên lai sau khi xác nhận mua/gia hạn Gói Pro thành công.</summary>
 public sealed record ProPurchaseReceiptDto(

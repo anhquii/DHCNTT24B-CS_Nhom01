@@ -1,6 +1,7 @@
 using SportHub.Application.Abstractions;
 using SportHub.Application.Features.Uc03Schedule;
 using SportHub.Domain.Entities;
+using SportHub.Domain.Errors;
 
 namespace SportHub.Tests.Unit;
 
@@ -103,5 +104,24 @@ public class ScheduleUseCaseTests
 
         var only = Assert.Single(result.Courts);
         Assert.Equal(2, only.CourtId);
+    }
+
+    [Fact]
+    public async Task GetSchedule_AllowsUpToMaxAdvanceDays_AndRejectsBeyondWindow()
+    {
+        // Hôm nay theo giờ Việt Nam: 15/12/2026
+        var nowUtc = new DateTimeOffset(2026, 12, 15, 2, 0, 0, TimeSpan.Zero);
+        var useCase = new ScheduleUseCase(new InMemoryScheduleReadRepo(), new FakeClock(nowUtc), maxAdvanceDays: 7);
+
+        // Đúng biên +7 ngày (22/12/2026) -> hợp lệ
+        var boundary = await useCase.GetScheduleAsync(new DateOnly(2026, 12, 22));
+        Assert.Equal(new DateOnly(2026, 12, 22), boundary.PlayDate);
+
+        // Quá biên +8 ngày (23/12/2026) và +90 ngày (3 tháng) -> bị chặn E-SportHub-018
+        var ex1 = await Assert.ThrowsAsync<DomainException>(() => useCase.GetScheduleAsync(new DateOnly(2026, 12, 23)));
+        Assert.Equal(ErrorCodes.InvalidInput, ex1.Code);
+
+        var ex2 = await Assert.ThrowsAsync<DomainException>(() => useCase.GetScheduleAsync(new DateOnly(2027, 3, 15)));
+        Assert.Equal(ErrorCodes.InvalidInput, ex2.Code);
     }
 }

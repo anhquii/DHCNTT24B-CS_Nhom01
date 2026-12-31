@@ -18,17 +18,20 @@ public class ProMembershipUseCase
     private readonly IUnitOfWork _uow;
     private readonly IEventPublisher _events;
     private readonly IClock _clock;
+    private readonly VietQrOptions _vietQr;
 
     public ProMembershipUseCase(
         IProMembershipRepository repo,
         IUnitOfWork uow,
         IEventPublisher events,
-        IClock clock)
+        IClock clock,
+        VietQrOptions? vietQr = null)
     {
         _repo = repo;
         _uow = uow;
         _events = events;
         _clock = clock;
+        _vietQr = vietQr ?? new VietQrOptions();
     }
 
     public async Task<ProStatusDto> GetStatusAsync(Guid userId, CancellationToken ct = default)
@@ -59,8 +62,9 @@ public class ProMembershipUseCase
         var now = _clock.Now;
         var qrRef = $"SPORTHUB-PRO-{now:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
         var qrPayload = $"SPORTHUB|PRO|{qrRef}|{pricing.ProPlanPrice}";
+        var vietQrUrl = _vietQr.BuildQuickLink(pricing.ProPlanPrice, qrRef);
 
-        return new ProQrDto(qrRef, pricing.ProPlanPrice, pricing.ProDurationDays, qrPayload, now);
+        return new ProQrDto(qrRef, pricing.ProPlanPrice, pricing.ProDurationDays, qrPayload, now, vietQrUrl, _vietQr.Mode);
     }
 
     /// <summary>Xác nhận thanh toán QR mô phỏng: cộng hạn Gói Pro, lưu đơn + chứng từ + AuditLog trong một giao dịch.</summary>

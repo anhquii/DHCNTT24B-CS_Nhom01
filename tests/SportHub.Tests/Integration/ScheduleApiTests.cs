@@ -54,14 +54,15 @@ public class ScheduleApiTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task GetSchedule_FutureDate_ReturnsSixCourtsWith14AvailableSlotsEach()
+    public async Task GetSchedule_FutureDateWithinWindow_ReturnsSixCourtsWith14AvailableSlotsEach()
     {
-        var res = await _client.GetAsync("/api/schedule?date=2027-01-10");
+        var targetDate = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7).AddDays(2));
+        var res = await _client.GetAsync($"/api/schedule?date={targetDate:yyyy-MM-dd}");
 
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
         var schedule = await res.Content.ReadFromJsonAsync<ScheduleResponseDto>();
         Assert.NotNull(schedule);
-        Assert.Equal(new DateOnly(2027, 1, 10), schedule!.PlayDate);
+        Assert.Equal(targetDate, schedule!.PlayDate);
         Assert.Equal("FREE", schedule.AppliedTier);
         Assert.Equal(6, schedule.Courts.Count);
         Assert.All(schedule.Courts, court =>
@@ -69,6 +70,17 @@ public class ScheduleApiTests : IAsyncLifetime
             Assert.Equal(14, court.Slots.Count);
             Assert.All(court.Slots, slot => Assert.Equal(ScheduleUseCase.SlotAvailable, slot.Status));
         });
+    }
+
+    [Fact]
+    public async Task GetSchedule_DateBeyondAdvanceWindow_ReturnsBadRequest()
+    {
+        var tooFarDate = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7).AddDays(90));
+        var res = await _client.GetAsync($"/api/schedule?date={tooFarDate:yyyy-MM-dd}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
+        Assert.Equal("E-SportHub-018", doc.RootElement.GetProperty("code").GetString());
     }
 
     [Fact]

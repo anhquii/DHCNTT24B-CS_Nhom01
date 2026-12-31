@@ -38,7 +38,14 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<AuthUseCase>();
-builder.Services.AddScoped<ScheduleUseCase>();
+builder.Services.AddScoped(sp =>
+{
+    var maxAdvanceDays = builder.Configuration.GetValue("Booking:MaxAdvanceDays", ScheduleUseCase.DefaultMaxAdvanceDays);
+    return new ScheduleUseCase(
+        sp.GetRequiredService<IScheduleReadRepository>(),
+        sp.GetRequiredService<SportHub.Application.Abstractions.IClock>(),
+        maxAdvanceDays);
+});
 builder.Services.AddScoped<ProMembershipUseCase>();
 builder.Services.AddScoped<MyBookingsUseCase>();
 builder.Services.AddScoped<CancelBookingUseCase>();

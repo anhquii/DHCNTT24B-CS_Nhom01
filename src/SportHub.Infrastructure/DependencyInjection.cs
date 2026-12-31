@@ -62,7 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<DatabaseInitializer>();
         services.AddSingleton<IClock, SystemClock>();
-        // Observer: IEventPublisher + AuditLogHandler (phần B)
+        // Observer: IEventPublisher + AuditLogHandler + EmailNotificationHandler (phần B)
         services.AddScoped<IEventPublisher, EventPublisher>();
         services.AddScoped<IAuditLogWriter, EfAuditLogWriter>();
         services.AddScoped<AuditLogHandler>();
@@ -71,6 +71,18 @@ public static class DependencyInjection
         services.AddScoped<IEventHandler<RefundIssued>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<PricingConfigChanged>>(sp => sp.GetRequiredService<AuditLogHandler>());
         services.AddScoped<IEventHandler<ItemCheckedIn>>(sp => sp.GetRequiredService<AuditLogHandler>());
+
+        // Cấu hình VietQR demo + Email Google SMTP (mặc định tắt)
+        var vietQrOptions = config.GetSection(VietQrOptions.SectionName).Get<VietQrOptions>() ?? new VietQrOptions();
+        services.AddSingleton(vietQrOptions);
+
+        var emailOptions = config.GetSection(EmailOptions.SectionName).Get<EmailOptions>() ?? new EmailOptions();
+        services.AddSingleton(emailOptions);
+        services.AddScoped<IUserEmailLookup, EfUserEmailLookup>();
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<EmailNotificationHandler>();
+        services.AddScoped<IEventHandler<PaymentRecorded>>(sp => sp.GetRequiredService<EmailNotificationHandler>());
+        services.AddScoped<IEventHandler<ItemCancelled>>(sp => sp.GetRequiredService<EmailNotificationHandler>());
         services.AddScoped<IScheduleReadRepository, ScheduleReadRepository>();
         services.AddScoped<IProMembershipRepository, ProMembershipRepository>();
         services.AddScoped<IMyBookingsReadRepository, MyBookingsReadRepository>();

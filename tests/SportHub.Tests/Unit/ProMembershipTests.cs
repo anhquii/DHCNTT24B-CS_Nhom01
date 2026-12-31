@@ -1,3 +1,4 @@
+using SportHub.Application.Abstractions;
 using SportHub.Domain.Entities;
 using SportHub.Domain.Enums;
 
@@ -51,5 +52,26 @@ public class ProMembershipTests
 
         Assert.Equal(firstExpiry, prev);
         Assert.Equal(afterExpiry.AddDays(30), renewed);
+    }
+
+    [Fact]
+    public void VietQrOptions_BuildQuickLink_GeneratesValidUrlWithAmountAndReference()
+    {
+        var options = new VietQrOptions
+        {
+            Mode = "VietQr",
+            BankId = "MB",
+            AccountNo = "0900000000",
+            AccountName = "SPORTHUB DEMO",
+            Template = "compact2",
+        };
+
+        var url = options.BuildQuickLink(199_000, "SPORTHUB-PRO-20261231-ABC123");
+
+        Assert.NotNull(url);
+        Assert.StartsWith("https://img.vietqr.io/image/MB-0900000000-compact2.png?", url);
+        Assert.Contains("amount=199000", url);
+        Assert.Contains("addInfo=SPORTHUB-PRO-20261231-ABC123", url);
+        Assert.Contains("accountName=SPORTHUB%20DEMO", url);
     }
 }

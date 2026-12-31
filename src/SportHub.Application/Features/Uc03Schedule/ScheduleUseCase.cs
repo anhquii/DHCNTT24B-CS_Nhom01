@@ -1,6 +1,7 @@
 using SportHub.Application.Abstractions;
 using SportHub.Domain.Entities;
 using SportHub.Domain.Enums;
+using SportHub.Domain.Errors;
 
 namespace SportHub.Application.Features.Uc03Schedule;
 
@@ -13,17 +14,25 @@ public class ScheduleUseCase
     public const string SlotAvailable = "AVAILABLE";
     public const string SlotBooked = "BOOKED";
 
+    /// <summary>Số ngày tối đa cho phép xem/đặt sân trước tính từ hôm nay (khớp BOOKING_WINDOW_DAYS ở FE).</summary>
+    public const int DefaultMaxAdvanceDays = 7;
+
     private static readonly TimeSpan VietnamOffset = TimeSpan.FromHours(7);
     private static readonly TimeZoneInfo VietnamZone =
         TimeZoneInfo.CreateCustomTimeZone("SE Asia Standard Time", VietnamOffset, "UTC+7", "UTC+7");
 
     private readonly IScheduleReadRepository _readRepo;
     private readonly IClock _clock;
+    private readonly int _maxAdvanceDays;
 
-    public ScheduleUseCase(IScheduleReadRepository readRepo, IClock clock)
+    public ScheduleUseCase(
+        IScheduleReadRepository readRepo,
+        IClock clock,
+        int maxAdvanceDays = DefaultMaxAdvanceDays)
     {
         _readRepo = readRepo;
         _clock = clock;
+        _maxAdvanceDays = maxAdvanceDays > 0 ? maxAdvanceDays : DefaultMaxAdvanceDays;
     }
 
     public async Task<IReadOnlyList<CourtDto>> GetCourtsAsync(CancellationToken ct = default)
@@ -48,7 +57,13 @@ public class ScheduleUseCase
         CancellationToken ct = default)
     {
         var nowUtc = _clock.Now;
-        var targetDate = playDate ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(nowUtc, VietnamZone).DateTime);
+        var todayVn = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(nowUtc, VietnamZone).DateTime);
+        var targetDate = playDate ?? todayVn;
+
+        if (targetDate > todayVn.AddDays(_maxAdvanceDays))
+            throw new DomainException(
+                ErrorCodes.InvalidInput,
+                $"Chỉ được xem và đặt sân trước tối đa {_maxAdvanceDays} ngày.");
 
         var pricing = await _readRepo.GetPricingConfigAsync(ct);
         var courts = await _readRepo.ListCourtsAsync(ct);
