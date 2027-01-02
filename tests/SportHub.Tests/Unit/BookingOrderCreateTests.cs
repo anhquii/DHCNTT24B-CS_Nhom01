@@ -70,6 +70,23 @@ public class BookingOrderCreateTests
         => AssertRejected(ErrorCodes.SlotInPast, MembershipTier.Pro, [Court(1, hour)]);
 
     [Fact]
+    public void Create_PlayDateSixDaysAhead_Allowed()
+    {
+        var order = BookingOrder.Create(Me, PlayDate.AddDays(6), MembershipTier.Free, [Court(1, 18)], [], Config, Now);
+
+        Assert.Single(order.Items);
+    }
+
+    [Fact]
+    public void Create_PlayDateSevenDaysAhead_RejectedWithBookingDateOutOfRange()
+    {
+        var ex = Assert.Throws<DomainException>(() =>
+            BookingOrder.Create(Me, PlayDate.AddDays(7), MembershipTier.Pro, [Court(1, 18)], [], Config, Now));
+
+        Assert.Equal(ErrorCodes.BookingDateOutOfRange, ex.Code);
+    }
+
+    [Fact]
     public void Create_ProWithHoleInCourt_RejectedAsNotContiguous()
         => AssertRejected(ErrorCodes.SlotsNotContiguous, MembershipTier.Pro, [Court(1, 14, 16)]);
 

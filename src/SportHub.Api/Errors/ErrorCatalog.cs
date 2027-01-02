@@ -39,6 +39,7 @@ public static class ErrorCatalog
         [ErrorCodes.UnderMaintenance] = (503, "Hệ thống đang bảo trì, vui lòng quay lại sau."),
         [ErrorCodes.QrOutdated] = (409, "Mã QR đã hết hiệu lực do hệ thống vừa cập nhật, vui lòng tạo lại mã QR."),
         [ErrorCodes.MaintenanceRequired] = (422, "Chỉ cập nhật được khi đang bảo trì, và chỉ bật bảo trì ngoài giờ hoạt động."),
+        [ErrorCodes.BookingDateOutOfRange] = (422, "Chỉ được đặt sân trong vòng 7 ngày tính cả hôm nay."),
         [Unexpected] = (500, "Hệ thống đang gặp sự cố, vui lòng thử lại sau."),
         [NotImplemented] = (501, "Chức năng đang được xây dựng."),
     };

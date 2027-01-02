@@ -5,6 +5,7 @@ import { SRS_ERRORS } from '../../lib/errors';
 import type { ScheduleDto } from '../../lib/types';
 import { useAuth } from '../../auth/AuthContext';
 import { EmptyState, useToast } from '../../shared/Feedback';
+import { CalendarPopover } from '../../shared/CalendarPopover';
 import {
   BOOKING_WINDOW_DAYS,
   addDays,
@@ -336,6 +337,23 @@ export function BookingSchedulePage() {
             },
           };
         }
+        if (err.code === 'E-SportHub-022') {
+          return {
+            code: err.code,
+            status: err.status,
+            title: 'Ngày đặt vượt quá giới hạn 7 ngày',
+            description: err.message,
+            actionLabel: 'Quay về hôm nay',
+            primaryAction: true,
+            onAction: () => {
+              setActiveQr(null);
+              setActionError(null);
+              setDate(today);
+              setSelected([]);
+              setReceipt(null);
+            },
+          };
+        }
         return {
           code: err.code,
           status: err.status,
@@ -358,7 +376,7 @@ export function BookingSchedulePage() {
         },
       };
     },
-    [loadSchedule, navigate],
+    [loadSchedule, navigate, today],
   );
 
   const handleOpenPaymentQr = useCallback(async () => {
@@ -514,20 +532,17 @@ export function BookingSchedulePage() {
             >
               Ngày mai · {formatDayMonth(tomorrow)}
             </button>
-            <label
-              className={`${styles.datePickerLabel} ${isCustomDate ? styles.datePickerLabelActive : ''}`}
-            >
-              <span>{isCustomDate ? formatDateShort(date) : 'Chọn ngày...'}</span>
-              <input
-                type="date"
-                className={styles.hiddenDateInput}
-                aria-label="Chọn ngày khác"
-                value={date}
-                min={today}
-                max={maxDate}
-                onChange={(e) => e.target.value && handleDateChange(e.target.value)}
-              />
-            </label>
+            <CalendarPopover
+              value={date}
+              today={today}
+              min={today}
+              max={maxDate}
+              label={isCustomDate ? formatDateShort(date) : 'Chọn ngày'}
+              ariaLabel="Chọn ngày đặt sân"
+              align="right"
+              triggerClassName={`${styles.datePickerLabel} ${isCustomDate ? styles.datePickerLabelActive : ''}`}
+              onChange={handleDateChange}
+            />
           </div>
 
           <div className={styles.periodSegment} role="tablist" aria-label="Lọc theo buổi">

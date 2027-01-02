@@ -105,7 +105,7 @@ interface DatePickerProps {
 }
 export function DatePicker({ value, onChange, min, max, label = 'Chọn ngày' }: DatePickerProps) {
   const today = useLiveToday();
-  // Chỉ cho phép đặt từ hôm nay đến tối đa BOOKING_WINDOW_DAYS ngày tới — kể cả khi caller truyền khoảng rộng hơn.
+  // Chỉ cho phép đặt trong vòng 7 ngày tính cả hôm nay (từ hôm nay đến hôm nay + BOOKING_WINDOW_DAYS).
   const effectiveMin = min && min > today ? min : today;
   const ruleMax = addDays(today, BOOKING_WINDOW_DAYS);
   const callerMax = max && max < ruleMax ? max : ruleMax;

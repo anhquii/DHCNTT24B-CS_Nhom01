@@ -339,9 +339,7 @@ export function SlotGrid({
                         onKeyDown={(e) => handleCellKeyDown(e, rowIdx, colIdx)}
                       >
                         {isSelected ? (
-                          <span className={styles.slotPrimaryLine}>
-                            ● Đang chọn{slot.price > 0 ? ` · ${formatMoneyCompact(slot.price)}` : ''}
-                          </span>
+                          <span className={styles.slotPrimaryLine}>Đang chọn</span>
                         ) : isOwnerOngoing ? (
                           <>
                             <span className={styles.slotCodeLine}>Đang diễn ra</span>

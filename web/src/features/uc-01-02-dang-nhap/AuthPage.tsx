@@ -133,8 +133,15 @@ export function AuthPage({ mode }: AuthPageProps) {
       else localStorage.removeItem(REMEMBER_KEY);
       signIn(res);
       toast.show(`Chào mừng ${res.user.fullName} quay trở lại!`, 'success');
-      const safeRedirect = redirectParam && redirectParam.startsWith('/') ? redirectParam : null;
-      const defaultPath = res.user.role === 'OWNER' ? '/owner' : '/courts';
+      const isOwner = res.user.role === 'OWNER';
+      const defaultPath = isOwner ? '/owner' : '/courts';
+      const safeRedirect =
+        redirectParam &&
+        redirectParam.startsWith('/') &&
+        !redirectParam.startsWith('//') &&
+        (isOwner ? redirectParam.startsWith('/owner') : !redirectParam.startsWith('/owner'))
+          ? redirectParam
+          : null;
       navigate(safeRedirect ?? defaultPath, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {

@@ -36,11 +36,39 @@ export const router = createBrowserRouter([
     ),
     children: [
       { path: routes.home, element: <RoleHomeGate /> },
-      { path: routes.courts, element: <BookingSchedulePage /> },
+      {
+        path: routes.courts,
+        element: (
+          <RequireAuth>
+            <BookingSchedulePage />
+          </RequireAuth>
+        ),
+      },
       { path: routes.courtSchedule, element: <Navigate to={routes.courts} replace /> },
-      { path: routes.support, element: <SupportPage /> },
-      { path: routes.account, element: <AccountPage /> },
-      { path: routes.proPlan, element: <ProMembershipPage /> },
+      {
+        path: routes.support,
+        element: (
+          <RequireAuth>
+            <SupportPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: routes.account,
+        element: (
+          <RequireAuth>
+            <AccountPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: routes.proPlan,
+        element: (
+          <RequireAuth>
+            <ProMembershipPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: routes.myBookings,
         element: (

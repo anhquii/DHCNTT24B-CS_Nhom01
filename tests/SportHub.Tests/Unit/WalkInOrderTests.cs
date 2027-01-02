@@ -50,6 +50,15 @@ public class WalkInOrderTests
     public void CreateWalkIn_OutsideOpeningHours_Rejected()
         => AssertRejected(ErrorCodes.InvalidInput, At(8, 0, 0), Court(1, 22));
 
+    [Fact]
+    public void CreateWalkIn_PlayDateMoreThanSevenDaysAhead_Allowed()
+    {
+        var order = BookingOrder.CreateWalkIn(
+            "Khách đoàn", null, PlayDate.AddDays(30), MembershipTier.Free, [Court(1, 18)], Config, At(8, 0, 0));
+
+        Assert.Single(order.Items);
+    }
+
     private static void AssertRejected(string code, DateTimeOffset now, CourtSelection selection)
         => Assert.Equal(code, Assert.Throws<DomainException>(() => Create(now, selection)).Code);
 

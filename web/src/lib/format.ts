@@ -54,8 +54,8 @@ export const addDays = (iso: string, days: number) => {
   return toIsoDate(new Date(y, m - 1, d + days));
 };
 
-/** Số ngày được đặt trước tối đa tính từ hôm nay (gồm ngày hôm nay + 7 ngày tới). */
-export const BOOKING_WINDOW_DAYS = 7;
+/** Số ngày tối đa được đặt trước tính thêm sau hôm nay: hôm nay + 6 ngày = 7 ngày tính cả hôm nay (BR-001). */
+export const BOOKING_WINDOW_DAYS = 6;
 
 /** Kẹp một ngày ISO vào khoảng [min, max] (chuỗi yyyy-MM-dd so sánh được theo thứ tự từ điển). */
 export const clampIsoDate = (iso: string, min: string, max: string) =>
