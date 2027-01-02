@@ -344,8 +344,9 @@
   color: #b91c1c;
 }
 
-.nav-link-mobile-only {
-  display: none;
+.nav-link-mobile-only,
+.ed-nav-link.nav-link-mobile-only {
+  display: none !important;
 }
 
 .ed-menu-toggle {
@@ -2925,8 +2926,9 @@
     background: var(--color-primary-soft) !important;
     color: var(--color-primary) !important;
   }
-  .ed-nav.nav-open .nav-link-mobile-only {
-    display: flex;
+  .ed-nav.nav-open .nav-link-mobile-only,
+  .ed-nav.nav-open .ed-nav-link.nav-link-mobile-only {
+    display: flex !important;
     width: 100%;
     text-align: left;
     border: 0;
