@@ -6,6 +6,9 @@ namespace SportHub.Domain.Policies.TimePolicy;
 /// </summary>
 public interface IBookingTimePolicy
 {
+    /// <summary>Số ngày tối đa được đặt trước tính thêm sau hôm nay; null nếu không giới hạn (BR-001).</summary>
+    int? MaxAdvanceDays { get; }
+
     /// <param name="playDate">Ngày chơi theo giờ Việt Nam.</param>
     /// <param name="slotHour">Giờ bắt đầu ô theo giờ Việt Nam (17 = 17:00).</param>
     /// <param name="now">Thời điểm hiện tại từ <c>IClock</c>.</param>

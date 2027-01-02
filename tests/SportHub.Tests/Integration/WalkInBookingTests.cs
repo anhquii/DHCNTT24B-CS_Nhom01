@@ -25,13 +25,15 @@ public class WalkInBookingTests : IAsyncLifetime
 
     private readonly PostgresFixture _fx;
     private readonly ApiFactory _factory;
+    private readonly TestClock _clock;
     private readonly DateOnly _playDate =
         VietnamTime.DateOf(DateTimeOffset.UtcNow).AddDays(Interlocked.Increment(ref _dayOffset));
 
     public WalkInBookingTests(PostgresFixture fx)
     {
         _fx = fx;
-        _factory = new ApiFactory(fx.ConnectionString);
+        _clock = new TestClock { Now = VietnamTime.SlotStart(_playDate, 7) };
+        _factory = new ApiFactory(fx.ConnectionString, _clock);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -166,7 +168,7 @@ public class WalkInBookingTests : IAsyncLifetime
         try
         {
             await scope.ServiceProvider.GetRequiredService<BookOnlineUseCase>().CreateAsync(user, _playDate,
-                [new CourtSelection(4, [18])], payInFull: false, $"QR-{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
+                [new CourtSelection(4, [18])], payInFull: false, $"QR-{Guid.NewGuid():N}", _clock.Now);
             return true;
         }
         catch (DomainException ex) when (ex.Code == ErrorCodes.ConcurrentBookingConflict)

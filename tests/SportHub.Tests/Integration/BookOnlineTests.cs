@@ -28,6 +28,7 @@ public class BookOnlineTests : IAsyncLifetime
 
     private readonly PostgresFixture _fx;
     private readonly ApiFactory _factory;
+    private readonly TestClock _clock;
 
     // Mỗi test một ngày chơi riêng để không giẫm ô của nhau
     private readonly DateOnly _playDate =
@@ -36,7 +37,8 @@ public class BookOnlineTests : IAsyncLifetime
     public BookOnlineTests(PostgresFixture fx)
     {
         _fx = fx;
-        _factory = new ApiFactory(fx.ConnectionString);
+        _clock = new TestClock { Now = VietnamTime.SlotStart(_playDate, 7) };
+        _factory = new ApiFactory(fx.ConnectionString, _clock);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -118,7 +120,7 @@ public class BookOnlineTests : IAsyncLifetime
         await using var db = _fx.CreateContext();
         var config = await db.SystemPricingConfigs.AsNoTracking().SingleAsync();
         var duplicate = BookingOrder.Create(user, _playDate, MembershipTier.Pro,
-            [new CourtSelection(1, [15])], [], config, DateTimeOffset.UtcNow);
+            [new CourtSelection(1, [15])], [], config, _clock.Now);
         duplicate.ConfirmPayment(payInFull: true, code, "qr");
         db.BookingOrders.Add(duplicate);
 
@@ -156,6 +158,16 @@ public class BookOnlineTests : IAsyncLifetime
         => await AssertProblemAsync(await ValidateAsync(await AddCustomerAsync(), (99, [18])),
             HttpStatusCode.BadRequest, ErrorCodes.InvalidInput);
 
+    [Fact]
+    public async Task Validate_PlayDateBeyondSevenDaysInclusive_Returns422BookingDateOutOfRange()
+    {
+        var user = await AddCustomerAsync();
+        var res = await ClientFor(user, "CUSTOMER").PostAsJsonAsync("/api/bookings/validate",
+            new { playDate = _playDate.AddDays(7), items = new[] { new { courtId = 1, slotHours = new[] { 18 } } } });
+
+        await AssertProblemAsync(res, HttpStatusCode.UnprocessableEntity, ErrorCodes.BookingDateOutOfRange);
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{"playDate":"2027-01-10","items":[]}""")]
@@ -192,7 +204,7 @@ public class BookOnlineTests : IAsyncLifetime
     {
         await using var scope = _factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<BookOnlineUseCase>()
-            .CreateAsync(user, _playDate, courts, payInFull: false, $"QR-{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
+            .CreateAsync(user, _playDate, courts, payInFull: false, $"QR-{Guid.NewGuid():N}", _clock.Now);
     }
 
     /// <summary>Trả null khi đặt được, ngược lại trả mã lỗi nghiệp vụ. Lỗi khác vẫn ném ra để test đỏ.</summary>

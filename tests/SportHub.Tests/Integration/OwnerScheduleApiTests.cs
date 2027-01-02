@@ -18,13 +18,15 @@ public class OwnerScheduleApiTests : IAsyncLifetime
 
     private readonly PostgresFixture _fx;
     private readonly ApiFactory _factory;
+    private readonly TestClock _clock;
     private readonly DateOnly _playDate =
         VietnamTime.DateOf(DateTimeOffset.UtcNow).AddDays(Interlocked.Increment(ref _dayOffset));
 
     public OwnerScheduleApiTests(PostgresFixture fx)
     {
         _fx = fx;
-        _factory = new ApiFactory(fx.ConnectionString);
+        _clock = new TestClock { Now = VietnamTime.SlotStart(_playDate, 7) };
+        _factory = new ApiFactory(fx.ConnectionString, _clock);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -119,6 +121,6 @@ public class OwnerScheduleApiTests : IAsyncLifetime
         }
         await using var scope = _factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<BookOnlineUseCase>().CreateAsync(
-            id, _playDate, selections, payInFull: false, $"QR-{Guid.NewGuid():N}", DateTimeOffset.UtcNow);
+            id, _playDate, selections, payInFull: false, $"QR-{Guid.NewGuid():N}", _clock.Now);
     }
 }

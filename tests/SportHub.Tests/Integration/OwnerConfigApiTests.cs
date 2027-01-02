@@ -16,13 +16,18 @@ namespace SportHub.Tests.Integration;
 public class OwnerConfigApiTests : IAsyncLifetime
 {
     private readonly PostgresFixture _fx;
+    private readonly TestClock _clock = new()
+    {
+        // 23:00 giờ Việt Nam (ngoài giờ hoạt động 08:00-22:00)
+        Now = new DateTimeOffset(2026, 12, 15, 23, 0, 0, TimeSpan.FromHours(7)).ToUniversalTime()
+    };
     private readonly ApiFactory _factory;
     private HttpClient _client = null!;
 
     public OwnerConfigApiTests(PostgresFixture fx)
     {
         _fx = fx;
-        _factory = new ApiFactory(fx.ConnectionString);
+        _factory = new ApiFactory(fx.ConnectionString, _clock);
     }
 
     public Task InitializeAsync()
@@ -56,6 +61,29 @@ public class OwnerConfigApiTests : IAsyncLifetime
 
         try
         {
+            // 0. Chưa bật bảo trì -> sửa sân và sửa giá đều bị từ chối 422 E-SportHub-021 (BR-016)
+            var courtBeforeMaint = await _client.PutAsJsonAsync("/api/owner/courts/1",
+                new UpdateCourtInput("Sân 1 VIP", "Thảm Yonex mới"));
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, courtBeforeMaint.StatusCode);
+            using (var doc = JsonDocument.Parse(await courtBeforeMaint.Content.ReadAsStringAsync()))
+                Assert.Equal(ErrorCodes.MaintenanceRequired, doc.RootElement.GetProperty("code").GetString());
+
+            var priceBeforeMaint = await _client.PutAsJsonAsync("/api/owner/pricing-config",
+                new UpdatePricingConfigInput(8, 22, 17, 21, 90_000, 130_000, 60_000, 90_000, 209_000, 30));
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, priceBeforeMaint.StatusCode);
+            using (var doc = JsonDocument.Parse(await priceBeforeMaint.Content.ReadAsStringAsync()))
+                Assert.Equal(ErrorCodes.MaintenanceRequired, doc.RootElement.GetProperty("code").GetString());
+
+            // 0b. Bật bảo trì trong giờ hoạt động (10:00 VN) -> 422 E-SportHub-021
+            _clock.Now = new DateTimeOffset(2026, 12, 15, 10, 0, 0, TimeSpan.FromHours(7)).ToUniversalTime();
+            var startDuringHours = await _client.PostAsync("/api/owner/maintenance/start", null);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, startDuringHours.StatusCode);
+
+            // 0c. Bật bảo trì ngoài giờ hoạt động (23:00 VN) -> 200
+            _clock.Now = new DateTimeOffset(2026, 12, 15, 23, 0, 0, TimeSpan.FromHours(7)).ToUniversalTime();
+            var startRes = await _client.PostAsync("/api/owner/maintenance/start", null);
+            Assert.Equal(HttpStatusCode.OK, startRes.StatusCode);
+
             // 1. Lấy danh sách 06 sân
             var courts = await _client.GetFromJsonAsync<List<OwnerCourtDto>>("/api/owner/courts");
             Assert.NotNull(courts);
@@ -68,6 +96,11 @@ public class OwnerConfigApiTests : IAsyncLifetime
             var updatedCourt = await courtUpdateRes.Content.ReadFromJsonAsync<OwnerCourtDto>();
             Assert.Equal("Sân 1 VIP", updatedCourt!.Name);
             Assert.Equal("Thảm Yonex mới", updatedCourt.Description);
+
+            // 2b. Sân không tồn tại -> 404
+            var notFoundCourtRes = await _client.PutAsJsonAsync("/api/owner/courts/99",
+                new UpdateCourtInput("Sân 99", "Không tồn tại"));
+            Assert.Equal(HttpStatusCode.NotFound, notFoundCourtRes.StatusCode);
 
             // 3. Gửi giá lẻ không chia hết 1.000 -> 422 E-SportHub-014
             var badPriceRes = await _client.PutAsJsonAsync("/api/owner/pricing-config",
@@ -91,10 +124,16 @@ public class OwnerConfigApiTests : IAsyncLifetime
                 .FirstOrDefaultAsync();
             Assert.NotNull(pricingAudit);
             Assert.Contains("90000", pricingAudit!.NewValueJson);
+
+            // 5. Tắt bảo trì -> 200
+            var endRes = await _client.PostAsync("/api/owner/maintenance/end", null);
+            Assert.Equal(HttpStatusCode.OK, endRes.StatusCode);
         }
         finally
         {
             // Khôi phục dữ liệu seed ban đầu cho các test khác cùng collection
+            _clock.Now = new DateTimeOffset(2026, 12, 15, 23, 0, 0, TimeSpan.FromHours(7)).ToUniversalTime();
+            await _client.PostAsync("/api/owner/maintenance/start", null);
             await _client.PutAsJsonAsync("/api/owner/courts/1",
                 new UpdateCourtInput(originalCourt1.Name, originalCourt1.Description));
             await _client.PutAsJsonAsync("/api/owner/pricing-config",
@@ -104,6 +143,7 @@ public class OwnerConfigApiTests : IAsyncLifetime
                     originalPricing.NormalPriceFree, originalPricing.PeakPriceFree,
                     originalPricing.NormalPricePro, originalPricing.PeakPricePro,
                     originalPricing.ProPlanPrice, originalPricing.ProDurationDays));
+            await _client.PostAsync("/api/owner/maintenance/end", null);
         }
     }
 

@@ -36,6 +36,7 @@ public class ErrorCatalogTests
     [InlineData(ErrorCodes.UnderMaintenance, 503)]
     [InlineData(ErrorCodes.QrOutdated, 409)]
     [InlineData(ErrorCodes.MaintenanceRequired, 422)]
+    [InlineData(ErrorCodes.BookingDateOutOfRange, 422)]
     public void Resolve_KnownCodes_UseHttpStatusFromSrs(string code, int expected)
     {
         Assert.Equal(expected, ErrorCatalog.Resolve(code).Status);

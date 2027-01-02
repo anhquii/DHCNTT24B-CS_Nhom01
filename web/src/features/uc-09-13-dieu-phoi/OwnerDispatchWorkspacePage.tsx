@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ArrowsClockwise, CaretLeft, CaretRight, QrCode } from '@phosphor-icons/react';
 import { ApiError } from '../../lib/client';
 import {
   addDays,
   currentTimeVn,
   formatDateLong,
   formatDateShort,
-  formatDayMonth,
   formatMoney,
   formatMoneyCompact,
   formatTimeVn,
@@ -16,6 +16,7 @@ import {
 } from '../../lib/format';
 import type { CourtScheduleDto, ScheduleDto, SlotDto } from '../../lib/types';
 import { Alert, EmptyState, useToast } from '../../shared/Feedback';
+import { CalendarPopover } from '../../shared/CalendarPopover';
 import {
   SlotGrid,
   SlotGridSkeleton,
@@ -280,33 +281,53 @@ export function OwnerDispatchWorkspacePage() {
         </div>
 
         <div className={styles.dateActions}>
-          <button type="button" className={styles.navDateBtn} onClick={() => changeDate(prevDate)}>
-            ← {formatDayMonth(prevDate)}
+          <button
+            type="button"
+            className={styles.iconBtn}
+            aria-label={`Ngày trước, ${formatDateShort(prevDate)}`}
+            title={`Ngày trước: ${formatDateShort(prevDate)}`}
+            onClick={() => changeDate(prevDate)}
+          >
+            <CaretLeft size={16} weight="bold" aria-hidden="true" />
           </button>
 
-          <label className={styles.currentDateChip}>
-            <span>
-              {date === today ? `Hôm nay · ${formatDateShort(date)}` : formatDateShort(date)}
-            </span>
-            <input
-              type="date"
-              className={styles.hiddenDate}
-              aria-label="Chọn ngày điều phối"
-              value={date}
-              onChange={(e) => e.target.value && changeDate(e.target.value)}
-            />
-          </label>
+          <CalendarPopover
+            value={date}
+            today={today}
+            label={date === today ? `Hôm nay · ${formatDateShort(date)}` : formatDateShort(date)}
+            ariaLabel="Chọn ngày điều phối"
+            triggerClassName={styles.currentDateChip}
+            onChange={changeDate}
+          />
 
-          <button type="button" className={styles.navDateBtn} onClick={() => changeDate(nextDate)}>
-            {formatDayMonth(nextDate)} →
+          <button
+            type="button"
+            className={styles.iconBtn}
+            aria-label={`Ngày sau, ${formatDateShort(nextDate)}`}
+            title={`Ngày sau: ${formatDateShort(nextDate)}`}
+            onClick={() => changeDate(nextDate)}
+          >
+            <CaretRight size={16} weight="bold" aria-hidden="true" />
           </button>
 
-          <button type="button" className={styles.refreshBtn} onClick={() => void load()}>
-            Làm mới
+          <button
+            type="button"
+            className={styles.refreshBtn}
+            aria-label="Làm mới lịch sân"
+            title="Làm mới lịch sân"
+            onClick={() => void load()}
+          >
+            <ArrowsClockwise size={16} weight="bold" aria-hidden="true" />
           </button>
 
-          <button type="button" className={styles.checkInBtn} onClick={() => setCheckInModalCode('')}>
-            Check-in mã / QR
+          <button
+            type="button"
+            className={styles.checkInBtn}
+            aria-label="Check-in bằng mã 6 số hoặc QR"
+            title="Check-in mã / QR"
+            onClick={() => setCheckInModalCode('')}
+          >
+            <QrCode size={18} weight="bold" aria-hidden="true" />
           </button>
         </div>
       </header>

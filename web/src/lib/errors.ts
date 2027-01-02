@@ -1,5 +1,5 @@
 /**
- * Ma trận mã lỗi chuẩn theo tài liệu SRS v1.9 (02-SRS-SportHub-Dac-Ta-Logic.md, mục 6).
+ * Ma trận mã lỗi chuẩn theo tài liệu SRS v1.10 (02-SRS-SportHub-Dac-Ta-Logic.md, mục 6).
  * Thông báo hiển thị trên UI bám đúng bảng này và luôn kèm hành động tiếp theo khi có cách xử lý.
  */
 export const SRS_ERRORS = {
@@ -24,6 +24,7 @@ export const SRS_ERRORS = {
   'E-SportHub-019': 'Hệ thống đang bảo trì, vui lòng quay lại sau.',
   'E-SportHub-020': 'Mã QR đã hết hiệu lực do hệ thống vừa cập nhật, vui lòng tạo lại mã QR.',
   'E-SportHub-021': 'Chỉ cập nhật được khi đang bảo trì, và chỉ bật bảo trì ngoài giờ hoạt động.',
+  'E-SportHub-022': 'Chỉ được đặt sân trong vòng 7 ngày tính cả hôm nay.',
   'E-SportHub-500': 'Hệ thống đang gặp sự cố, vui lòng thử lại sau.',
 } as const;
 
