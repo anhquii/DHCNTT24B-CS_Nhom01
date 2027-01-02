@@ -24,13 +24,15 @@ public class BookingPaymentTests : IAsyncLifetime
 
     private readonly PostgresFixture _fx;
     private readonly ApiFactory _factory;
+    private readonly TestClock _clock;
     private readonly DateOnly _playDate =
         VietnamTime.DateOf(DateTimeOffset.UtcNow).AddDays(Interlocked.Increment(ref _dayOffset));
 
     public BookingPaymentTests(PostgresFixture fx)
     {
         _fx = fx;
-        _factory = new ApiFactory(fx.ConnectionString);
+        _clock = new TestClock { Now = VietnamTime.SlotStart(_playDate, 7) };
+        _factory = new ApiFactory(fx.ConnectionString, _clock);
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -138,16 +140,23 @@ public class BookingPaymentTests : IAsyncLifetime
     {
         var client = await CustomerAsync();
         var old = await NewReferenceAsync(client, 1, 10);
-        await Task.Delay(20);
+        var updatedAt = _clock.Now.AddSeconds(1);
         await using (var db = _fx.CreateContext())
-            await db.Database.ExecuteSqlAsync($"UPDATE system_pricing_config SET updated_at = {DateTimeOffset.UtcNow}");
-        await Task.Delay(20);
-
-        await AssertProblemAsync(await ConfirmAsync(client, old, false, 1, 10),
-            HttpStatusCode.Conflict, ErrorCodes.QrOutdated);
-        Assert.Equal((0, 0), await CountAsync());
-        Assert.Equal(HttpStatusCode.OK,
-            (await ConfirmAsync(client, await NewReferenceAsync(client, 1, 10), false, 1, 10)).StatusCode);
+            await db.Database.ExecuteSqlAsync($"UPDATE system_pricing_config SET updated_at = {updatedAt}");
+        _clock.Now = updatedAt.AddSeconds(1);
+        try
+        {
+            await AssertProblemAsync(await ConfirmAsync(client, old, false, 1, 10),
+                HttpStatusCode.Conflict, ErrorCodes.QrOutdated);
+            Assert.Equal((0, 0), await CountAsync());
+            Assert.Equal(HttpStatusCode.OK,
+                (await ConfirmAsync(client, await NewReferenceAsync(client, 1, 10), false, 1, 10)).StatusCode);
+        }
+        finally
+        {
+            await using var db = _fx.CreateContext();
+            await db.Database.ExecuteSqlAsync($"UPDATE system_pricing_config SET updated_at = {DateTimeOffset.UnixEpoch}");
+        }
     }
 
     [Fact]

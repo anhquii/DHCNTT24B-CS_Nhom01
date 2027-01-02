@@ -4,6 +4,8 @@ import { List, Racquet, SignOut, UserCircle, X } from '@phosphor-icons/react';
 import { useAuth } from '../auth/useAuth';
 import { AuthModal } from '../features/uc-01-02-dang-nhap/AuthModal';
 import { Modal } from '../shared/Feedback';
+import { routes } from './routes';
+import styles from './AppLayout.module.css';
 
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,19 +59,20 @@ export function AppLayout() {
   const confirmSignOut = () => {
     setLogoutConfirmOpen(false);
     signOut();
-    navigate('/', { replace: true });
+    navigate(routes.home, { replace: true });
   };
 
-  const isHomePage = location.pathname === '/';
+  const isHomePage = location.pathname === routes.home;
   const isHeroOverlay = isHomePage && !scrolled && !menuOpen;
   const isOwner = user?.role === 'OWNER';
 
   useEffect(() => {
+    if (isOwner) return;
     const onScroll = () => setScrolled(window.scrollY > 36);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [location.pathname]);
+  }, [location.pathname, isOwner]);
 
   // Hiệu ứng lướt tới đâu trang hiện dần tới đó (scroll-reveal + tự bắt các phần tử render sau khi tải API)
   useEffect(() => {
@@ -152,6 +155,7 @@ export function AppLayout() {
   }, []);
 
   useLayoutEffect(() => {
+    if (isOwner) return;
     syncIndicator();
     const raf = requestAnimationFrame(syncIndicator);
     window.addEventListener('resize', syncIndicator);
@@ -160,6 +164,116 @@ export function AppLayout() {
       window.removeEventListener('resize', syncIndicator);
     };
   }, [location.pathname, isOwner, scrolled, syncIndicator]);
+
+  const logoutModal = (
+    <Modal
+      open={logoutConfirmOpen}
+      title="Xác nhận đăng xuất"
+      onClose={() => setLogoutConfirmOpen(false)}
+      footer={
+        <>
+          <button type="button" className="btn btn-outline" onClick={() => setLogoutConfirmOpen(false)}>
+            Hủy
+          </button>
+          <button type="button" className="btn btn-danger" onClick={confirmSignOut}>
+            Đăng xuất
+          </button>
+        </>
+      }
+    >
+      <p style={{ margin: 0 }}>Bạn có chắc chắn muốn đăng xuất khỏi tài khoản SportHub?</p>
+    </Modal>
+  );
+
+  // Khung Chủ sân (OWNER): Sidebar tối #111113 rộng 212px bên trái (file 05 mục 4, Figma A00 & A01)
+  if (isOwner && user) {
+    const ownerNavItems = [
+      { to: routes.ownerOverview, label: 'Tổng quan', end: true },
+      { to: routes.ownerDispatch, label: 'Điều phối sân', end: false },
+      { to: routes.ownerCourts, label: 'Cấu hình sân & giá', end: false },
+      { to: routes.ownerRevenue, label: 'Thống kê doanh thu', end: false },
+    ];
+
+    return (
+      <div className={styles.ownerShell}>
+        <div className={styles.ownerMobileHeader}>
+          <Link to={routes.ownerOverview} className={styles.brandLink} onClick={close}>
+            <span className={styles.brandBar} aria-hidden="true" />
+            <span className={styles.brandTitle}>SportHub</span>
+            <span className={styles.brandRoleBadge}>QUẦY</span>
+          </Link>
+          <button
+            type="button"
+            className={styles.mobileMenuBtn}
+            aria-label={menuOpen ? 'Đóng menu quản trị' : 'Mở menu quản trị'}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            {menuOpen ? <X size={18} aria-hidden="true" /> : <List size={18} aria-hidden="true" />}
+            <span>Menu</span>
+          </button>
+        </div>
+
+        <aside
+          className={`${styles.ownerSidebar} ${menuOpen ? styles.ownerSidebarOpen : ''}`}
+          aria-label="Thanh điều hướng Chủ sân"
+        >
+          <div className={styles.sidebarTop}>
+            <div className={styles.sidebarBrand}>
+              <Link to={routes.ownerOverview} className={styles.brandLink} onClick={close}>
+                <span className={styles.brandBar} aria-hidden="true" />
+                <span className={styles.brandTitle}>SportHub</span>
+                <span className={styles.brandRoleBadge}>QUẦY</span>
+              </Link>
+            </div>
+
+            <nav className={styles.sidebarMenu} aria-label="Quản trị cơ sở">
+              <p className={styles.sidebarSectionLabel}>QUẢN TRỊ</p>
+              {ownerNavItems.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  onClick={close}
+                  className={({ isActive }) =>
+                    `${styles.sidebarLink} ${isActive ? styles.sidebarLinkActive : ''}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span>{item.label}</span>
+                      {isActive && <span className={styles.activeDot} aria-hidden="true" />}
+                    </>
+                  )}
+                </NavLink>
+              ))}
+            </nav>
+          </div>
+
+          <div className={styles.sidebarBottom}>
+            <p className={styles.ownerName}>Chủ sân · {user.fullName}</p>
+            <div className={styles.ownerSubRow}>
+              <span>{user.phone || user.email}</span>
+              <span aria-hidden="true">·</span>
+              <button
+                type="button"
+                className={styles.ownerLogoutInline}
+                onClick={requestSignOut}
+              >
+                Đăng xuất
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <main className={styles.ownerMain}>
+          <Outlet />
+        </main>
+
+        {logoutModal}
+      </div>
+    );
+  }
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `nav-link ed-nav-link ${isActive ? 'active nav-link-current' : ''}`;
@@ -173,7 +287,7 @@ export function AppLayout() {
       >
         <div className="ed-topbar-frame">
           <Link
-            to={isOwner ? '/owner/courts' : '/'}
+            to={routes.home}
             className="brand ed-brand"
             onClick={() => {
               close();
@@ -188,7 +302,6 @@ export function AppLayout() {
             <span className="ed-brand-name">SportHub</span>
           </Link>
 
-          {/* Điều hướng theo đúng vai trò (file 05 mục 7): aria-current="page" do NavLink tự gắn */}
           <nav
             ref={navRef}
             className={`nav ed-nav ${menuOpen ? 'nav-open' : ''}`}
@@ -205,7 +318,7 @@ export function AppLayout() {
             />
 
             <NavLink
-              to="/"
+              to={routes.home}
               end
               className={navClass}
               onClick={() => {
@@ -218,30 +331,37 @@ export function AppLayout() {
               Trang chủ
             </NavLink>
 
-            {isOwner ? (
+            <NavLink to={routes.courts} className={navClass} onClick={close}>
+              Lịch sân
+            </NavLink>
+            <NavLink to={routes.myBookings} className={navClass} onClick={close}>
+              Lịch đặt của tôi
+            </NavLink>
+            <NavLink to={routes.proPlan} className={navClass} onClick={close}>
+              Gói Pro
+            </NavLink>
+            <NavLink to={routes.terms} className={navClass} onClick={close}>
+              Điều khoản
+            </NavLink>
+
+            {user ? (
               <>
-                <NavLink to="/owner/courts" className={navClass} onClick={close}>
-                  Cấu hình
+                <NavLink
+                  to={routes.account}
+                  className={({ isActive }) => `${navClass({ isActive })} nav-link-mobile-only`}
+                  onClick={close}
+                >
+                  Tài khoản của tôi
                 </NavLink>
-                <NavLink to="/owner/revenue" className={navClass} onClick={close}>
-                  Thống kê
-                </NavLink>
+                <button
+                  type="button"
+                  className="nav-link ed-nav-link nav-link-mobile-only is-danger"
+                  onClick={requestSignOut}
+                >
+                  Đăng xuất
+                </button>
               </>
             ) : (
-              <>
-                <NavLink to="/my-bookings" className={navClass} onClick={close}>
-                  Lịch đặt của tôi
-                </NavLink>
-                <NavLink to="/pro" className={navClass} onClick={close}>
-                  Gói Pro
-                </NavLink>
-                <NavLink to="/terms" className={navClass} onClick={close}>
-                  Điều khoản
-                </NavLink>
-              </>
-            )}
-
-            {!user && (
               <button
                 type="button"
                 className="nav-link ed-nav-link nav-link-mobile-only"
@@ -277,38 +397,24 @@ export function AppLayout() {
                           <strong>{user.fullName}</strong>
                           <span
                             className={`topbar-tier-tag ${
-                              isOwner
-                                ? 'is-owner'
-                                : user.tier === 'PRO'
-                                  ? 'is-pro'
-                                  : 'is-regular'
+                              user.tier === 'PRO' ? 'is-pro' : 'is-regular'
                             }`}
                           >
-                            {isOwner ? 'OWNER' : user.tier}
+                            {user.tier}
                           </span>
                         </div>
-                        <Link to="/account" className="topbar-dropdown-item" role="menuitem" onClick={close}>
+                        <Link to={routes.account} className="topbar-dropdown-item" role="menuitem" onClick={close}>
                           Tài khoản của tôi
                         </Link>
-                        {isOwner ? (
-                          <>
-                            <Link to="/owner/courts" className="topbar-dropdown-item" role="menuitem" onClick={close}>
-                              Cấu hình sân &amp; Giá
-                            </Link>
-                            <Link to="/owner/revenue" className="topbar-dropdown-item" role="menuitem" onClick={close}>
-                              Thống kê doanh thu
-                            </Link>
-                          </>
-                        ) : (
-                          <>
-                            <Link to="/my-bookings" className="topbar-dropdown-item" role="menuitem" onClick={close}>
-                              Lịch đặt của tôi
-                            </Link>
-                            <Link to="/pro" className="topbar-dropdown-item" role="menuitem" onClick={close}>
-                              Mua Gói Pro
-                            </Link>
-                          </>
-                        )}
+                        <Link to={routes.courts} className="topbar-dropdown-item" role="menuitem" onClick={close}>
+                          Đặt sân trực tuyến
+                        </Link>
+                        <Link to={routes.myBookings} className="topbar-dropdown-item" role="menuitem" onClick={close}>
+                          Lịch đặt của tôi
+                        </Link>
+                        <Link to={routes.proPlan} className="topbar-dropdown-item" role="menuitem" onClick={close}>
+                          Mua Gói Pro
+                        </Link>
                         <button
                           type="button"
                           className="topbar-dropdown-item is-danger"
@@ -353,7 +459,7 @@ export function AppLayout() {
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((o) => !o)}
             >
-              {menuOpen ? <X size={20} aria-hidden="true" /> : <List size={20} aria-hidden="true" />}
+              {menuOpen ? <X size={18} aria-hidden="true" /> : <List size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
@@ -386,24 +492,7 @@ export function AppLayout() {
       </footer>
 
       <AuthModal />
-
-      <Modal
-        open={logoutConfirmOpen}
-        title="Xác nhận đăng xuất"
-        onClose={() => setLogoutConfirmOpen(false)}
-        footer={
-          <>
-            <button type="button" className="btn btn-outline" onClick={() => setLogoutConfirmOpen(false)}>
-              Hủy
-            </button>
-            <button type="button" className="btn btn-danger" onClick={confirmSignOut}>
-              Đăng xuất
-            </button>
-          </>
-        }
-      >
-        <p style={{ margin: 0 }}>Bạn có chắc chắn muốn đăng xuất khỏi tài khoản SportHub?</p>
-      </Modal>
+      {logoutModal}
     </div>
   );
 }

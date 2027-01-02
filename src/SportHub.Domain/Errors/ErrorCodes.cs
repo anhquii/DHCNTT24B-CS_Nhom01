@@ -27,4 +27,5 @@ public static class ErrorCodes
     public const string UnderMaintenance = "E-SportHub-019";
     public const string QrOutdated = "E-SportHub-020";
     public const string MaintenanceRequired = "E-SportHub-021";
+    public const string BookingDateOutOfRange = "E-SportHub-022";
 }

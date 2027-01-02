@@ -23,7 +23,8 @@ public sealed record SystemPricingConfigDto(
     int PeakPricePro,
     int ProPlanPrice,
     int ProDurationDays,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool IsUnderMaintenance = false);
 
 public sealed record UpdatePricingConfigInput(
     int OpenHour,

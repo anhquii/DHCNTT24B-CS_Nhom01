@@ -50,9 +50,52 @@ public class OwnerConfigUseCaseTests
     }
 
     [Fact]
+    public async Task UpdatePricingConfigAsync_WhenNotUnderMaintenance_ThrowsMaintenanceRequired()
+    {
+        var cfg = DefaultConfig(); // IsUnderMaintenance == false
+        var repo = new Mock<IOwnerConfigRepository>();
+        repo.Setup(r => r.GetPricingConfigAsync(It.IsAny<CancellationToken>())).ReturnsAsync(cfg);
+
+        var sut = new OwnerConfigUseCase(
+            repo.Object,
+            Mock.Of<IUnitOfWork>(),
+            Mock.Of<IEventPublisher>(),
+            Mock.Of<IAuditLogWriter>(),
+            Mock.Of<IClock>());
+
+        var input = new UpdatePricingConfigInput(8, 22, 17, 21, 90_000, 130_000, 60_000, 90_000, 219_000, 30);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            sut.UpdatePricingConfigAsync(Guid.NewGuid(), input));
+        Assert.Equal(ErrorCodes.MaintenanceRequired, ex.Code);
+    }
+
+    [Fact]
+    public async Task UpdateCourtAsync_WhenNotUnderMaintenance_ThrowsMaintenanceRequired()
+    {
+        var cfg = DefaultConfig(); // IsUnderMaintenance == false
+        var repo = new Mock<IOwnerConfigRepository>();
+        repo.Setup(r => r.GetPricingConfigAsync(It.IsAny<CancellationToken>())).ReturnsAsync(cfg);
+        repo.Setup(r => r.FindCourtByIdAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Court(1, 1, "Sân 1", null));
+
+        var sut = new OwnerConfigUseCase(
+            repo.Object,
+            Mock.Of<IUnitOfWork>(),
+            Mock.Of<IEventPublisher>(),
+            Mock.Of<IAuditLogWriter>(),
+            Mock.Of<IClock>());
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() =>
+            sut.UpdateCourtAsync(Guid.NewGuid(), 1, new UpdateCourtInput("Sân 1 Mới", "Mô tả")));
+        Assert.Equal(ErrorCodes.MaintenanceRequired, ex.Code);
+    }
+
+    [Fact]
     public async Task UpdatePricingConfigAsync_ValidInput_UpdatesEntityPublishesEventAndSaves()
     {
         var cfg = DefaultConfig();
+        cfg.StartMaintenance(new DateTimeOffset(2026, 12, 15, 23, 0, 0, TimeSpan.FromHours(7)).ToUniversalTime());
         var repo = new Mock<IOwnerConfigRepository>();
         repo.Setup(r => r.GetPricingConfigAsync(It.IsAny<CancellationToken>())).ReturnsAsync(cfg);
 

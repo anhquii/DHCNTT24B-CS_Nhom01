@@ -45,6 +45,18 @@ public class OwnerConfigController : ApiControllerBase
     public async Task<IActionResult> UpdatePricingConfig([FromBody] UpdatePricingConfigInput request, CancellationToken ct)
         => Ok(await _useCase.UpdatePricingConfigAsync(GetUserId(), request, ct));
 
+    /// <summary>Bật chế độ bảo trì ngoài giờ hoạt động trước khi sửa sân hoặc bảng giá (BR-016).</summary>
+    [HttpPost("maintenance/start")]
+    [ProducesResponseType<SystemPricingConfigDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> StartMaintenance(CancellationToken ct)
+        => Ok(await _useCase.StartMaintenanceAsync(ct));
+
+    /// <summary>Tắt chế độ bảo trì sau khi hoàn tất cập nhật cấu hình (BR-016).</summary>
+    [HttpPost("maintenance/end")]
+    [ProducesResponseType<SystemPricingConfigDto>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> EndMaintenance(CancellationToken ct)
+        => Ok(await _useCase.EndMaintenanceAsync(ct));
+
     private Guid GetUserId()
     {
         var sub = User.FindFirstValue("sub");

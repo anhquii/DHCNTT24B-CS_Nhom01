@@ -14,7 +14,7 @@ public class OwnerCancelController : ApiControllerBase
 
     public OwnerCancelController(OwnerCancelUseCase cancel) => _cancel = cancel;
 
-    /// <summary>Chủ sân hủy một hạng mục chưa hoàn tất; hoàn 100% số đã trả, giải phóng ô chưa bắt đầu.</summary>
+    /// <summary>Chủ sân hủy một hạng mục trước giờ bắt đầu (Now &lt; StartTime); hoàn 100% số đã trả và giải phóng ô.</summary>
     [HttpPost("{itemId:guid}/cancel")]
     [ProducesResponseType<OwnerCancelReceipt>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, "application/problem+json")]

@@ -17,6 +17,7 @@ export function OwnerConfigPage() {
   const [priceErrors, setPriceErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [savingPrices, setSavingPrices] = useState(false);
+  const [togglingMaintenance, setTogglingMaintenance] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Modal chỉnh sửa từng sân
@@ -51,6 +52,31 @@ export function OwnerConfigPage() {
       active = false;
     };
   }, []);
+
+  const isUnderMaintenance = Boolean(pricingConfig?.isUnderMaintenance);
+
+  const handleToggleMaintenance = async () => {
+    setTogglingMaintenance(true);
+    try {
+      const updatedCfg = isUnderMaintenance
+        ? await ownerApi.endMaintenance()
+        : await ownerApi.startMaintenance();
+      setPricingConfig(updatedCfg);
+      toast.show(
+        updatedCfg.isUnderMaintenance
+          ? 'Đã bật chế độ bảo trì. Bạn có thể chỉnh sửa sân và bảng giá.'
+          : 'Đã tắt chế độ bảo trì. Hệ thống trở lại hoạt động bình thường.',
+        'success',
+      );
+    } catch (err) {
+      toast.show(
+        err instanceof ApiError ? `${err.message} (${err.code})` : 'Không thể chuyển trạng thái bảo trì.',
+        'error',
+      );
+    } finally {
+      setTogglingMaintenance(false);
+    }
+  };
 
   const openEditCourt = (court: CourtDto) => {
     setEditingCourt(court);
@@ -191,13 +217,39 @@ export function OwnerConfigPage() {
           <Link to="/owner/revenue" className="btn btn-secondary">
             Xem thống kê doanh thu (UC-15)
           </Link>
-          <Link to="/courts" className="btn btn-primary">
-            Xem lịch sân khách hàng →
+          <Link to="/owner/dispatch" className="btn btn-primary">
+            Điều phối sân →
           </Link>
         </div>
       </div>
 
       {error && <Alert tone="error">{error}</Alert>}
+
+      {/* Khối 0: Trạng thái bảo trì hệ thống (BR-016) */}
+      <section className="card">
+        <div className="owner-section-head">
+          <div>
+            <div className="row-gap" style={{ alignItems: 'center', marginBottom: 6 }}>
+              <h2 style={{ margin: 0 }}>Chế độ bảo trì cấu hình (BR-016)</h2>
+              <span className={`badge ${isUnderMaintenance ? 'badge-warning' : 'badge-success'}`}>
+                {isUnderMaintenance ? 'Đang bảo trì · Cho phép lưu' : 'Đang hoạt động'}
+              </span>
+            </div>
+            <p className="muted small" style={{ margin: 0 }}>
+              {isUnderMaintenance
+                ? 'Hệ thống đang tạm khóa đặt sân mới để bạn cập nhật sân và bảng giá. Nhớ tắt bảo trì sau khi lưu xong.'
+                : `Theo BR-016, chỉ bật được chế độ bảo trì ngoài giờ hoạt động (${pricingConfig ? `${pricingConfig.openHour}:00 – ${pricingConfig.closeHour}:00` : '08:00 – 22:00'}) trước khi sửa sân hoặc bảng giá.`}
+            </p>
+          </div>
+          <Button
+            variant={isUnderMaintenance ? 'primary' : 'secondary'}
+            loading={togglingMaintenance}
+            onClick={handleToggleMaintenance}
+          >
+            {isUnderMaintenance ? 'Tắt chế độ bảo trì' : 'Bật chế độ bảo trì'}
+          </Button>
+        </div>
+      </section>
 
       {/* Khối 1: Cấu hình danh sách 6 sân */}
       <section className="card stack">

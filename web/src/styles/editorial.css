@@ -344,6 +344,10 @@
   color: #b91c1c;
 }
 
+.nav-link-mobile-only {
+  display: none;
+}
+
 .ed-menu-toggle {
   display: none;
   width: 38px;
@@ -2920,6 +2924,17 @@
   .ed-nav.nav-open .ed-nav-link.active {
     background: var(--color-primary-soft) !important;
     color: var(--color-primary) !important;
+  }
+  .ed-nav.nav-open .nav-link-mobile-only {
+    display: flex;
+    width: 100%;
+    text-align: left;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .ed-nav.nav-open .nav-link-mobile-only.is-danger {
+    color: var(--color-danger) !important;
   }
   .ed-menu-toggle {
     display: inline-flex;

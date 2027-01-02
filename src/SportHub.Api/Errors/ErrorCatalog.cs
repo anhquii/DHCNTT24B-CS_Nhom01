@@ -30,7 +30,7 @@ public static class ErrorCatalog
         [ErrorCodes.RemainingNotPaid] = (422, "Đơn chưa xác nhận thu đủ phần tiền còn lại tại quầy nên chưa thể hoàn tất."),
         [ErrorCodes.CheckInExpired] = (422, "Hạng mục sân đã tự động hủy do quá hạn nhận sân 15 phút."),
         [ErrorCodes.InvalidCredentials] = (401, "Email, số điện thoại hoặc mật khẩu không đúng."),
-        [ErrorCodes.CancelTooLate] = (422, "Đã vào thời gian nhận sân, không thể hủy trực tuyến."),
+        [ErrorCodes.CancelTooLate] = (422, "Đã quá thời hạn cho phép hủy hạng mục sân này."),
         [ErrorCodes.InvalidPrice] = (422, "Đơn giá phải là số nguyên dương và là bội số của 1.000 VNĐ."),
         [ErrorCodes.AccountAlreadyExists] = (409, "Số điện thoại hoặc email đã được đăng ký."),
         [ErrorCodes.AccountLockedOut] = (423, "Tài khoản tạm khóa do đăng nhập sai nhiều lần, vui lòng thử lại sau 5 phút."),
@@ -39,6 +39,7 @@ public static class ErrorCatalog
         [ErrorCodes.UnderMaintenance] = (503, "Hệ thống đang bảo trì, vui lòng quay lại sau."),
         [ErrorCodes.QrOutdated] = (409, "Mã QR đã hết hiệu lực do hệ thống vừa cập nhật, vui lòng tạo lại mã QR."),
         [ErrorCodes.MaintenanceRequired] = (422, "Chỉ cập nhật được khi đang bảo trì, và chỉ bật bảo trì ngoài giờ hoạt động."),
+        [ErrorCodes.BookingDateOutOfRange] = (422, "Chỉ được đặt sân trong vòng 7 ngày tính cả hôm nay."),
         [Unexpected] = (500, "Hệ thống đang gặp sự cố, vui lòng thử lại sau."),
         [NotImplemented] = (501, "Chức năng đang được xây dựng."),
     };

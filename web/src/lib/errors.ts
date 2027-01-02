@@ -1,6 +1,6 @@
 /**
- * Ma trận mã lỗi chuẩn theo tài liệu SRS (02-SRS-SportHub-Dac-Ta-Logic.md, mục 6).
- * Thông báo hiển thị trên UI phải giữ nguyên văn theo bảng này.
+ * Ma trận mã lỗi chuẩn theo tài liệu SRS v1.10 (02-SRS-SportHub-Dac-Ta-Logic.md, mục 6).
+ * Thông báo hiển thị trên UI bám đúng bảng này và luôn kèm hành động tiếp theo khi có cách xử lý.
  */
 export const SRS_ERRORS = {
   'E-SportHub-001': 'Khung giờ đã qua thời điểm hiện tại, vui lòng chọn khung giờ khác.',
@@ -15,12 +15,17 @@ export const SRS_ERRORS = {
   'E-SportHub-010': 'Đơn chưa xác nhận thu đủ phần tiền còn lại tại quầy nên chưa thể hoàn tất.',
   'E-SportHub-011': 'Hạng mục sân đã tự động hủy do quá hạn nhận sân 15 phút.',
   'E-SportHub-012': 'Email, số điện thoại hoặc mật khẩu không đúng.',
-  'E-SportHub-013': 'Đã vào thời gian nhận sân, không thể hủy trực tuyến.',
+  'E-SportHub-013': 'Đã quá thời hạn cho phép hủy hạng mục sân này.',
   'E-SportHub-014': 'Đơn giá phải là số nguyên dương và là bội số của 1.000 VNĐ.',
   'E-SportHub-015': 'Số điện thoại hoặc email đã được đăng ký.',
   'E-SportHub-016': 'Tài khoản tạm khóa do đăng nhập sai nhiều lần, vui lòng thử lại sau 5 phút.',
   'E-SportHub-017': 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
   'E-SportHub-018': 'Dữ liệu nhập chưa hợp lệ, vui lòng kiểm tra các trường được đánh dấu.',
+  'E-SportHub-019': 'Hệ thống đang bảo trì, vui lòng quay lại sau.',
+  'E-SportHub-020': 'Mã QR đã hết hiệu lực do hệ thống vừa cập nhật, vui lòng tạo lại mã QR.',
+  'E-SportHub-021': 'Chỉ cập nhật được khi đang bảo trì, và chỉ bật bảo trì ngoài giờ hoạt động.',
+  'E-SportHub-022': 'Chỉ được đặt sân trong vòng 7 ngày tính cả hôm nay.',
+  'E-SportHub-500': 'Hệ thống đang gặp sự cố, vui lòng thử lại sau.',
 } as const;
 
 export type SrsErrorCode = keyof typeof SRS_ERRORS;

@@ -44,6 +44,9 @@ public class OwnerConfigUseCase
         if (string.IsNullOrEmpty(name) || name.Length > 50 || description is { Length: > 500 })
             throw new DomainException(ErrorCodes.InvalidInput);
 
+        var cfg = await _repo.GetPricingConfigAsync(ct);
+        cfg.EnsureUnderMaintenance();
+
         var court = await _repo.FindCourtByIdAsync(courtId, ct);
         if (court is null) return null;
 
@@ -82,9 +85,10 @@ public class OwnerConfigUseCase
     public async Task<SystemPricingConfigDto> UpdatePricingConfigAsync(
         Guid actorUserId, UpdatePricingConfigInput input, CancellationToken ct = default)
     {
+        var cfg = await _repo.GetPricingConfigAsync(ct);
+        cfg.EnsureUnderMaintenance();
         ValidatePricingInput(input);
 
-        var cfg = await _repo.GetPricingConfigAsync(ct);
         var oldJson = SerializePricingSnapshot(cfg);
 
         var now = _clock.Now;
@@ -101,6 +105,40 @@ public class OwnerConfigUseCase
             await _events.PublishAsync(new PricingConfigChanged(actorUserId, oldJson, newJson, now), ct);
             await _uow.CommitAsync(ct);
 
+            return ToPricingDto(cfg);
+        }
+        catch
+        {
+            await _uow.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<SystemPricingConfigDto> StartMaintenanceAsync(CancellationToken ct = default)
+    {
+        var cfg = await _repo.GetPricingConfigAsync(ct);
+        await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            cfg.StartMaintenance(_clock.Now);
+            await _uow.CommitAsync(ct);
+            return ToPricingDto(cfg);
+        }
+        catch
+        {
+            await _uow.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<SystemPricingConfigDto> EndMaintenanceAsync(CancellationToken ct = default)
+    {
+        var cfg = await _repo.GetPricingConfigAsync(ct);
+        await _uow.BeginTransactionAsync(ct);
+        try
+        {
+            cfg.EndMaintenance();
+            await _uow.CommitAsync(ct);
             return ToPricingDto(cfg);
         }
         catch
@@ -144,7 +182,7 @@ public class OwnerConfigUseCase
         => new(
             cfg.OpenHour, cfg.CloseHour, cfg.PeakStartHour, cfg.PeakEndHour,
             cfg.NormalPriceFree, cfg.PeakPriceFree, cfg.NormalPricePro, cfg.PeakPricePro,
-            cfg.ProPlanPrice, cfg.ProDurationDays, cfg.UpdatedAt);
+            cfg.ProPlanPrice, cfg.ProDurationDays, cfg.UpdatedAt, cfg.IsUnderMaintenance);
 
     private static string SerializePricingSnapshot(SystemPricingConfig cfg)
         => JsonSerializer.Serialize(new

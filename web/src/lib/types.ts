@@ -7,7 +7,20 @@ export type Tier = 'FREE' | 'PRO';
 export type SlotStatus = 'AVAILABLE' | 'BOOKED' | 'PAST';
 
 /** Dòng phụ trong ô Đỏ ở màn Điều phối của Chủ sân (file 05 mục 3). */
-export type DispatchSubStatus = 'WAITING_CHECKIN' | 'CHECKED_IN' | 'UNPAID';
+export type DispatchSubStatus = 'WAITING_CHECKIN' | 'CHECKED_IN' | 'UNPAID' | 'COMPLETED';
+
+/** Thông tin hạng mục đang giữ ô Đỏ trên lưới Chủ sân (UC-09). */
+export interface OwnerSlotBookingDto {
+  orderId: string;
+  itemId: string;
+  customerName: string | null;
+  checkInCode: string;
+  itemStatus: BookingItemStatus;
+  startTime: string;
+  endTime: string;
+  remainingAmount: number;
+  paidAmount: number;
+}
 
 /** 06 trạng thái chuẩn của Hạng mục và Đơn (dẫn xuất theo BR-012). */
 export type BookingItemStatus =
@@ -80,6 +93,7 @@ export interface SystemPricingConfigDto {
   peakPricePro: number;
   proPlanPrice: number;
   proDurationDays: number;
+  isUnderMaintenance?: boolean;
 }
 
 export interface UpdateCourtRequest {
@@ -151,10 +165,13 @@ export interface SlotDto {
   isOngoing?: boolean;
   /** Dòng phụ hiển thị trên ô Đỏ ở màn Điều phối Chủ sân (file 05 mục 3). */
   dispatchSubStatus?: DispatchSubStatus;
+  /** Chi tiết hạng mục khi role="OWNER" và ô đã đặt. */
+  ownerBooking?: OwnerSlotBookingDto;
 }
 
 export interface CourtScheduleDto {
   courtId: number;
+  courtNumber?: number;
   courtName: string;
   slots: SlotDto[];
 }
@@ -164,6 +181,10 @@ export interface ScheduleDto {
   tier: Tier;
   openHour: number;
   closeHour: number;
+  peakStartHour?: number;
+  peakEndHour?: number;
+  normalPrice?: number;
+  peakPrice?: number;
   courts: CourtScheduleDto[];
 }
 

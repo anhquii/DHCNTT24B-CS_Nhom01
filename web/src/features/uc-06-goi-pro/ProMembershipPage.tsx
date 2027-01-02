@@ -298,7 +298,7 @@ export function ProMembershipPage() {
                 Đóng
               </Button>
               <Button loading={busy} onClick={handleConfirm}>
-                Xác nhận đã thanh toán (Mô phỏng)
+                Xác nhận đã thanh toán
               </Button>
             </>
           ) : (
@@ -326,7 +326,6 @@ export function ProMembershipPage() {
                 <QrCode
                   value={activeOrder.qrContent}
                   vietQrUrl={activeOrder.vietQrUrl}
-                  defaultMode={activeOrder.paymentMode?.toLowerCase() === 'vietqr' ? 'vietqr' : 'simulated'}
                   size={180}
                   label={`Mã QR thanh toán gói ${activeOrder.planName}`}
                 />
@@ -334,7 +333,7 @@ export function ProMembershipPage() {
                   Quét mã QR bằng ứng dụng ngân hàng. Hết hạn lúc {formatDateTime(activeOrder.expiresAtUtc)}.
                 </p>
                 <Alert tone="info">
-                  Trong bản demo, bấm nút <strong>Xác nhận đã thanh toán (Mô phỏng)</strong> để kích hoạt thẻ ngay.
+                  Sau khi quét mã chuyển khoản, bấm nút <strong>Xác nhận đã thanh toán</strong> để kích hoạt thẻ ngay.
                 </Alert>
               </div>
             )}

@@ -24,7 +24,7 @@ public class OwnerCancelUseCase
         _clock = clock;
     }
 
-    /// <summary>Hủy một hạng mục chưa COMPLETED, hoàn 100% số đã trả, giải phóng ô chưa bắt đầu và ghi AuditLog.</summary>
+    /// <summary>Hủy một hạng mục còn hiệu lực trước giờ bắt đầu (Now &lt; StartTime), hoàn 100% số đã trả, giải phóng ô và ghi AuditLog.</summary>
     public async Task<OwnerCancelReceipt> CancelAsync(Guid itemId, Guid? actorUserId = null, CancellationToken ct = default)
     {
         await _uow.BeginTransactionAsync(ct);

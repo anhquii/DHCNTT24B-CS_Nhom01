@@ -23,4 +23,10 @@ export const ownerConfigApi = {
 
   updatePricingConfig: (config: SystemPricingConfigDto) =>
     request<SystemPricingConfigDto>('/owner/pricing-config', { method: 'PUT', json: config }),
+
+  startMaintenance: () =>
+    request<SystemPricingConfigDto>('/owner/maintenance/start', { method: 'POST' }),
+
+  endMaintenance: () =>
+    request<SystemPricingConfigDto>('/owner/maintenance/end', { method: 'POST' }),
 };

@@ -126,6 +126,8 @@ public class BookingOrder
     {
         if (selections.Count is < 1 or > MaxCourts || selections.DistinctBy(s => s.CourtId).Count() != selections.Count)
             throw new DomainException(ErrorCodes.InvalidInput, "Đơn phải có từ 01 đến 06 sân khác nhau.");
+        if (timePolicy.MaxAdvanceDays is { } maxAdvanceDays && PlayDate > VietnamTime.DateOf(now).AddDays(maxAdvanceDays))
+            throw new DomainException(ErrorCodes.BookingDateOutOfRange);
 
         var pricing = PricingPolicyFactory.For(AppliedTier);
 
@@ -265,6 +267,8 @@ public class BookingOrder
             case CancelReason.Owner:
                 if (item.ItemStatus == ItemStatus.Completed || !item.IsActive)
                     throw new DomainException(ErrorCodes.InvalidInput, "Hạng mục đã hoàn tất hoặc đã hủy trước đó.");
+                if (now >= item.StartTime)
+                    throw new DomainException(ErrorCodes.CancelTooLate);
                 targetStatus = ItemStatus.CancelledByOwner;
                 break;
 

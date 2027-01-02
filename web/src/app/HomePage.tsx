@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,6 +14,8 @@ import { useAuth } from '../auth/useAuth';
 import { useToast } from '../shared/toastContext';
 import { useLiveToday } from '../shared/useLiveToday';
 import { hasAlternateHourGap, slotKey, type SelectedSlot } from '../features/uc-03-lich-san/slotUtils';
+import { groupSelectedByCourt, saveBookingDraft } from '../features/uc-04-dat-san/onlineBookingApi';
+import { routes } from './routes';
 import { SRS_ERRORS } from '../lib/errors';
 import { getCourtSubtitle } from '../lib/courtMeta';
 import {
@@ -171,7 +173,8 @@ function RollingCounter({
 }
 
 export function HomePage() {
-  const { user } = useAuth();
+  const { user, openAuthModal } = useAuth();
+  const navigate = useNavigate();
   const toast = useToast();
   const today = useLiveToday();
   const maxDate = addDays(today, BOOKING_WINDOW_DAYS);
@@ -1025,7 +1028,37 @@ export function HomePage() {
                   type="button"
                   className="ed-sheet-primary-btn"
                   onClick={() => {
-                    // Điểm bàn giao cho thành viên A (UC-04 Đặt sân trực tuyến & UC-05 Thanh toán QR)
+                    if (sheetSelected.length > 0) {
+                      const groups = groupSelectedByCourt(sheetSelected);
+                      if (groups.some((g) => !g.isContiguous)) {
+                        toast.show(`${SRS_ERRORS['E-SportHub-004']} (E-SportHub-004)`, 'warning');
+                        return;
+                      }
+                      saveBookingDraft({
+                        date: sheetDate,
+                        payInFull: false,
+                        slots: sheetSelected,
+                      });
+                    }
+
+                    const params = new URLSearchParams();
+                    params.set('date', sheetDate);
+                    if (activeSheetCourt?.courtName) {
+                      params.set('q', activeSheetCourt.courtName);
+                    }
+                    const target = `${routes.courts}?${params.toString()}`;
+
+                    setSheetCourtId(null);
+
+                    if (!user) {
+                      openAuthModal('login', { redirectTo: target });
+                      return;
+                    }
+                    if (user.role === 'OWNER') {
+                      navigate(routes.ownerDispatch);
+                      return;
+                    }
+                    navigate(target);
                   }}
                 >
                   <CalendarBlank size={18} aria-hidden="true" />
