@@ -34,6 +34,14 @@ public class OwnerRevenueApiTests : IAsyncLifetime
     public async Task DisposeAsync() => await _factory.DisposeAsync();
 
     [Fact]
+    public async Task Unauthenticated_ReturnsUnauthorized()
+    {
+        _client.DefaultRequestHeaders.Authorization = null;
+        var res = await _client.GetAsync("/api/owner/revenue?from=2026-12-10&to=2026-12-15");
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+    }
+
+    [Fact]
     public async Task CustomerRole_IsForbiddenFromOwnerRevenueEndpoint()
     {
         _client.DefaultRequestHeaders.Authorization =
